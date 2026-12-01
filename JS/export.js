@@ -1115,11 +1115,33 @@
     printLegendOverlay.style.display = 'block';   // filled by layoutPrintOverlays(), once the box has its size
   }
 
+  // === Palm trees in the export ===
+  // An export made on the Arcade basemap ("Vice City style" in the menu) carries its palm trees:
+  // a still copy from JS/arcade-basemap.js, standing at the foot of the map frame. On every other
+  // basemap, and on a page without that script, nothing is added.
+  var printPalmsOverlay = null;
+  function removePrintPalms(){
+    if(printPalmsOverlay && printPalmsOverlay.parentNode){
+      printPalmsOverlay.parentNode.removeChild(printPalmsOverlay);
+    }
+    printPalmsOverlay = null;
+  }
+  function updatePrintPalms(){
+    removePrintPalms();
+    var ag = window.AthensGIS || {};
+    if(ag.currentBaseLayerKey !== 'arcade' || !printFrameOverlay) return;
+    if(!ag.arcadeBasemap || !ag.arcadeBasemap.exportPalms) return;
+    printPalmsOverlay = ag.arcadeBasemap.exportPalms();
+    printFrameOverlay.appendChild(printPalmsOverlay);
+  }
+  // === End palm trees in the export ===
+
   function showPrintOverlays(map){
     ensurePrintOverlays(map);
     exportTheme = getExportTheme();   // by the basemap in use, fixed for the whole export
     updatePrintScaleOverlay(map);
     updatePrintLegendOverlay();
+    updatePrintPalms();
     // Displayed before the layout, which measures the layer boxes.
     if(printBackdropOverlay) printBackdropOverlay.style.display = 'block';
     if(printFrameOverlay) printFrameOverlay.style.display = 'block';
@@ -1140,6 +1162,7 @@
     if(printFooterOverlay) printFooterOverlay.style.display = 'none';
     if(printLayersOverlay) printLayersOverlay.style.display = 'none';
     if(printLegendOverlay) printLegendOverlay.style.display = 'none';
+    removePrintPalms();
     resetControlCorners();
   }
 

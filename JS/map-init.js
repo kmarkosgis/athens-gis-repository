@@ -120,6 +120,8 @@
     var btn = document.getElementById('basemap-btn');
     var dropdown = document.getElementById('basemap-dropdown');
     if(!btn || !dropdown) return; // safety
+    var message = document.getElementById('basemap-message');
+    var ag = window.AthensGIS;
 
     var options = Array.prototype.slice.call(dropdown.querySelectorAll('li[data-basemap]'));
     function isOpen(){ return dropdown.style.display === 'block'; }
@@ -130,6 +132,12 @@
       btn.setAttribute('aria-expanded', String(open));
       if(!open && (returnFocus || hadFocus)) btn.focus();
     }
+    function rowOf(key){
+      for(var i = 0; i < options.length; i++){
+        if(options[i].getAttribute('data-basemap') === key) return options[i];
+      }
+      return null;
+    }
     function markActive(activeItem){
       options.forEach(function(li){
         var on = li === activeItem;
@@ -137,10 +145,110 @@
         li.setAttribute('aria-pressed', String(on));
       });
     }
+    // The palm trees on the footer (style.css, .arcade-palms) are shown under this class.
+    function markArcade(){
+      if(document.body) document.body.classList.toggle('basemap-arcade', ag.currentBaseLayerKey === 'arcade');
+    }
+
+    // On the Dark basemap, notes drawn over the map use their light form.
+    ag.isDarkBasemap = function(){
+      return ag.currentBaseLayerKey === 'maptilerStreetsDark';
+    };
+
+    // --- The short note by the button, for a basemap that could not be loaded ---
+    var ARCADE_FAILED = 'The Vice City style basemap could not be loaded. Check your connection and try again.';
+    var messageTimer = null;
+    function hideMessage(){
+      clearTimeout(messageTimer);
+      if(message) message.hidden = true;
+    }
+    function showMessage(text){
+      if(!message) return;
+      clearTimeout(messageTimer);
+      message.textContent = text;
+      message.hidden = false;
+      messageTimer = setTimeout(hideMessage, 6000);
+    }
+
+    // --- The Arcade row while its library downloads (JS/arcade-basemap.js) ---
+    var arcadeRow = rowOf('arcade');
+    var arcadeLabel = arcadeRow ? arcadeRow.textContent : '';
+    function setArcadeBusy(busy){
+      if(!arcadeRow) return;
+      if(busy){ arcadeRow.setAttribute('aria-busy', 'true'); arcadeRow.textContent = 'Loading…'; }
+      else { arcadeRow.removeAttribute('aria-busy'); arcadeRow.textContent = arcadeLabel; }
+    }
+
+    function show(key){
+      var bases = ag.baseLayers;
+      var currentKey = ag.currentBaseLayerKey;
+      if(currentKey !== key){
+        if(currentKey && bases[currentKey]){ map.removeLayer(bases[currentKey]); }
+        bases[key].addTo(map);
+        ag.currentBaseLayerKey = key;
+      }
+      markActive(rowOf(key));
+      markArcade();
+    }
+
+    // Shows the basemap `key`; the promise says whether the map now shows it. Every basemap but
+    // Arcade is ready at once. Arcade is fetched on its first use: the map keeps the basemap it has
+    // (and the menu stays open on the loading row) until Arcade is drawn, and a choice made
+    // meanwhile wins over it.
+    var choice = 0;
+    var wanted = ag.currentBaseLayerKey;   // the latest pick, also while it is still loading
+    ag.chooseBasemap = function(key){
+      var mine = ++choice;
+      var bases = ag.baseLayers || {};
+      hideMessage();
+      setArcadeBusy(false);
+      if(key !== 'arcade'){
+        if(!bases[key]) return Promise.resolve(false);
+        wanted = key;
+        show(key);
+        setOpen(false);
+        return Promise.resolve(true);
+      }
+      if(!ag.arcadeBasemap){ return Promise.resolve(false); }
+
+      // Arcade always goes through place(): it gives the layer already on the map with its data
+      // in, or fails with nothing of it left there. Only then is the basemap under it taken off,
+      // so a browser that cannot draw it, or a data host that does not answer, changes nothing.
+      wanted = 'arcade';
+      if(ag.currentBaseLayerKey !== 'arcade') setArcadeBusy(true);
+      return ag.arcadeBasemap.place(map).then(function(layer){
+        bases.arcade = layer;
+        if(mine !== choice){
+          // Another pick came meanwhile. Unless that was Arcade again, take it off the map.
+          if(wanted !== 'arcade' && ag.currentBaseLayerKey !== 'arcade'){
+            try { map.removeLayer(layer); } catch(e){ /* nothing to take off */ }
+          }
+          return false;
+        }
+        setArcadeBusy(false);
+        var under = ag.currentBaseLayerKey;
+        if(under !== 'arcade' && bases[under]){ map.removeLayer(bases[under]); }
+        ag.currentBaseLayerKey = 'arcade';
+        markActive(rowOf('arcade'));
+        markArcade();
+        setOpen(false);
+        return true;
+      }, function(){
+        delete bases.arcade;
+        if(mine !== choice) return false;
+        wanted = ag.currentBaseLayerKey;
+        setArcadeBusy(false);
+        markActive(rowOf(ag.currentBaseLayerKey));
+        setOpen(false);
+        showMessage(ARCADE_FAILED);
+        return false;
+      });
+    };
 
     // Toggle dropdown visibility
     btn.addEventListener('click', function(e){
       e.stopPropagation();
+      hideMessage();
       setOpen(!isOpen());
     });
     // Down arrow on the button opens the list and moves into it.
@@ -166,18 +274,7 @@
     options.forEach(function(item, index){
       item.style.cursor='pointer';
       item.addEventListener('click', function(){
-        var key = this.getAttribute('data-basemap');
-        var bases = window.AthensGIS.baseLayers || {};
-        if(!bases[key]) return;
-        var currentKey = window.AthensGIS.currentBaseLayerKey;
-        if(currentKey === key){ setOpen(false); return; }
-        if(currentKey && bases[currentKey]){ map.removeLayer(bases[currentKey]); }
-        bases[key].addTo(map); window.AthensGIS.currentBaseLayerKey = key;
-
-        // Active item highlight
-        markActive(this);
-        // Close dropdown
-        setOpen(false);
+        ag.chooseBasemap(this.getAttribute('data-basemap'));
       });
       item.addEventListener('keydown', function(e){
         if(e.key === 'Enter' || e.key === ' '){
@@ -191,7 +288,7 @@
       });
     });
     // Mark initial active
-    var initial = dropdown.querySelector('li[data-basemap="positron"]');
+    var initial = rowOf(ag.currentBaseLayerKey);
     if(initial) markActive(initial);
   })();
   // === End Custom Basemap Dropdown Switcher Logic ===

@@ -2405,7 +2405,7 @@ function renderLayerControl(){
     msg.textContent = (layerName ? layerName + ' downloaded. ' : 'Download complete. ') +
       'Its source, coverage and date are in the .txt file in the zip. To cite the repository, use CITE.';
     // Light note on the dark basemap, dark note otherwise.
-    msg.classList.toggle('on-dark-basemap', (window.AthensGIS || {}).currentBaseLayerKey === 'maptilerStreetsDark');
+    msg.classList.toggle('on-dark-basemap', !!(window.AthensGIS && window.AthensGIS.isDarkBasemap && window.AthensGIS.isDarkBasemap()));
     msg.hidden = false;
     btn.classList.add('citation-btn-highlight');
 

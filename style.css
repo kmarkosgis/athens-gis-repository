@@ -3086,6 +3086,7 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
     
     #basemap-dropdown li {
       padding: 10px 20px;
+      white-space: nowrap;   /* a row's name stays on one line in the narrow phone menu */
       cursor: pointer;
       border: 1px solid transparent;
       transition: border 0.2s;
@@ -3109,6 +3110,168 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
       font-weight: 500;
       position: relative;
     }
+    /* Palm trees that stand on the footer bar while the Arcade basemap ("Vice City style" in the menu) is on (made by
+       JS/arcade-basemap.js; the class on <body> is set by JS/map-init.js). A decoration only:
+       it takes no clicks and sits over the map but under every panel and control, so it can
+       never cover one. On the wide layout the left group starts right of the layer panel. */
+    .arcade-palms {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(19px + var(--ftr-grow, 0px));
+      height: 0;
+      pointer-events: none;
+      z-index: 900;
+    }
+    body.basemap-arcade .arcade-palms { display: block; }
+    .arcade-palms svg {
+      position: absolute;
+      bottom: 0;
+      overflow: visible;   /* a palm leaning in a gust is not cut off at the picture's edge */
+      height: 150px;
+      width: auto;
+    }
+    /* The palms move (the parts are drawn by JS/arcade-basemap.js, which also gives each its
+       own --t, the time of one swing, and --d, its head start): a palm leans from its foot, its
+       crown nods, each frond has its own rhythm, and every 13 seconds a gust bends them all the
+       same way and lets them settle. CSS only - nothing runs while another basemap is on,
+       since the palms are then display: none. */
+    .arcade-palms .palm-gust,
+    .arcade-palms .palm-sway {
+      transform-origin: 0px 0px;       /* the foot of the trunk */
+    }
+    .arcade-palms .palm-crown,
+    .arcade-palms .frond {
+      transform-origin: 8px -86px;     /* the top of the trunk */
+    }
+    .arcade-palms .palm-sway {
+      animation: arcade-palm-sway var(--t, 5s) ease-in-out var(--d, 0s) infinite alternate;
+    }
+    .arcade-palms .palm-crown {
+      animation: arcade-palm-crown var(--t, 3.5s) ease-in-out var(--d, 0s) infinite alternate;
+    }
+    .arcade-palms .frond {
+      animation: arcade-palm-frond var(--t, 3s) ease-in-out var(--d, 0s) infinite alternate;
+    }
+    .arcade-palms .palm-gust {
+      animation: arcade-palm-gust 13s ease-in-out var(--d, 0s) infinite;
+    }
+    /* A palm that is mirrored on screen turns the other way round to lean the same way. */
+    .arcade-palms .palm.mirrored .palm-gust {
+      animation-name: arcade-palm-gust-mirrored;
+    }
+    @keyframes arcade-palm-sway {
+      from { transform: rotate(-1.4deg); }
+      to { transform: rotate(1.4deg); }
+    }
+    @keyframes arcade-palm-crown {
+      from { transform: rotate(-2.2deg); }
+      to { transform: rotate(2.2deg); }
+    }
+    @keyframes arcade-palm-frond {
+      from { transform: rotate(-3deg); }
+      to { transform: rotate(3deg); }
+    }
+    @keyframes arcade-palm-gust {
+      0%, 74% { transform: rotate(0deg); }
+      80% { transform: rotate(7deg); }
+      85% { transform: rotate(3.5deg); }
+      90% { transform: rotate(6deg); }
+      95% { transform: rotate(-1deg); }
+      100% { transform: rotate(0deg); }
+    }
+    @keyframes arcade-palm-gust-mirrored {
+      0%, 74% { transform: rotate(0deg); }
+      80% { transform: rotate(-7deg); }
+      85% { transform: rotate(-3.5deg); }
+      90% { transform: rotate(-6deg); }
+      95% { transform: rotate(1deg); }
+      100% { transform: rotate(0deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .arcade-palms * { animation: none !important; }
+    }
+    .arcade-palms .palms-left { left: 362px; }
+    /* Left of the scale label, which sits in the corner itself. */
+    .arcade-palms .palms-right { right: 150px; transform: scaleX(-1); }
+    /* The Arcade row wears the Arcade map's own colours - sea to open country - under a gloss
+       that makes it a raised, toy-like button (a soft dark line, no coloured stripe, at its foot).
+       The shades are the map's, deepened so the white label keeps 4.5:1 against all of them. */
+    #basemap-dropdown li[data-basemap="arcade"] {
+      color: #ffffff;
+      font-weight: 600;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.08) 46%, rgba(0, 0, 0, 0) 54%, rgba(0, 0, 0, 0.2) 100%),
+        linear-gradient(100deg, #1f6f8f 0%, #2a7f96 38%, #3f7a5c 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+        0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+    #basemap-dropdown li[data-basemap="arcade"]:hover {
+      filter: brightness(1.08);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+        0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+    #basemap-dropdown li[data-basemap="arcade"].active-basemap {
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+        0 1px 4px rgba(0, 0, 0, 0.3);
+    }
+    /* "HOT": a small note on the corner of the closed BASEMAPS button (the BETA tag's shape, in
+       warm colours), gone while the menu is open. Decoration: it takes no clicks. */
+    .basemap-hot {
+      position: absolute;
+      top: -7px;
+      right: -6px;
+      z-index: 3;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-family: "Avenir Next", Avenir, "Helvetica Neue", "Segoe UI", Roboto, "Helvetica", Arial, sans-serif;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+      color: #ffffff;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+      background: linear-gradient(180deg, #f2622e 0%, #c81e4a 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+      pointer-events: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    #basemap-btn[aria-expanded="true"] .basemap-hot {
+      display: none;
+    }
+    /* The Arcade row while its library downloads (JS/map-init.js): at rest, dimmed. */
+    #basemap-dropdown li[aria-busy="true"] {
+      opacity: 0.6;
+      cursor: progress;
+    }
+    /* A basemap that could not be loaded: a short note by the button, as wide as the menu
+       so that it stays clear of the cookie notice beside it. */
+    #basemap-message {
+      position: absolute;
+      top: 50px;
+      left: 0;
+      width: 140px;
+      max-width: calc(100vw - 24px);
+      box-sizing: border-box;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.95);
+      color: #1f2937;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      font-family: "Avenir Next", Avenir, "Helvetica Neue", "Segoe UI", Roboto, "Helvetica", Arial, sans-serif;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    #basemap-message[hidden] { display: none; }
     #basemap-dropdown li.active-basemap:after {
       position: absolute;
       right: 10px;
@@ -3866,6 +4029,17 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
       #basemap-label {
         font-size: 12px;
         letter-spacing: 0.5px;
+      }
+      /* Narrow layout: one group, at the left, tall enough for its crown to rise over the
+         toolbar it stands behind. The right corner belongs to the zoom and BASEMAPS buttons. */
+      .arcade-palms svg { height: 172px; }
+      .arcade-palms .palms-left { left: 2px; }
+      .arcade-palms .palms-right { display: none; }
+      #basemap-message {
+        top: auto;
+        left: auto;
+        right: 0;
+        bottom: 44px;
       }
       #basemap-dropdown {
         top: auto;

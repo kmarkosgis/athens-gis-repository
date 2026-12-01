@@ -3122,7 +3122,9 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
       bottom: calc(19px + var(--ftr-grow, 0px));
       height: 0;
       pointer-events: none;
-      z-index: 900;
+      /* The map's own level (#map is 0, and the palms come later in the page, so they are over it)
+         and under every box: the Layer Information box is at 20, the legend at 1. */
+      z-index: 0;
     }
     body.basemap-arcade .arcade-palms { display: block; }
     .arcade-palms svg {
@@ -3195,6 +3197,9 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
     .arcade-palms .palms-left { left: 362px; }
     /* Left of the scale label, which sits in the corner itself. */
     .arcade-palms .palms-right { right: 150px; transform: scaleX(-1); }
+    /* With the Layer Information box open in that corner (the scale label moves to its left),
+       the right-hand palms stand left of both instead of hiding behind the box. */
+    body.layer-info-open .arcade-palms .palms-right { right: 505px; }
     /* The Arcade row wears the Arcade map's own colours - sea to open country - under a gloss
        that makes it a raised, toy-like button (a soft dark line, no coloured stripe, at its foot).
        The shades are the map's, deepened so the white label keeps 4.5:1 against all of them. */

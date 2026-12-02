@@ -8,16 +8,118 @@ var NARROW_LAYOUT = window.matchMedia('(max-width: 900px)');
 function isLayersSheetOpen() {
 	return document.getElementById('layerControl').style.display === 'block';
 }
+// The LAYERS button keeps its icon and its word; aria-expanded and its open look say whether the sheet is open.
 function setLayersSheet(open) {
 	var layerControl = document.getElementById('layerControl');
 	var menuBtn = document.getElementById('menuBtn');
-	var menuIcon = document.getElementById('menuIcon');
+	if (!open) setLayersPeek(false);
 	layerControl.style.display = open ? 'block' : 'none';
-	menuIcon.textContent = open ? '✕' : '☰';
-	menuIcon.classList.toggle('animated', open);
 	menuBtn.setAttribute('aria-expanded', String(open));
-	menuBtn.setAttribute('aria-label', open ? 'Hide layers' : 'Show layers');
 }
+
+// ── The shrunk Layers sheet (narrow layout) ─────────────────────────────────────────────
+// The open sheet covers the map, so a layer switched on in it could not be seen. After a
+// visitor switches a layer on there, the sheet shrinks to its pinned top part (title, the
+// two buttons, Recently opened) and adds "Show all layers" to it; the rest of the list is
+// inert until it comes back. Only a visitor's own press in a layer row counts: a layer the
+// search, the tour or a link switches on, Retry, and the buttons in a row do not shrink it.
+var layersPeekPress = null; // { row, at }: the last press in a layer row of the sheet
+var layersPeekFrom = null;  // the switch that shrank the sheet; "Show all layers" goes back to it
+var LAYERS_PEEK_PRESS_MS = 2000;
+var LAYERS_PEEK_NOT_A_SWITCH = '.layer-item-actions, .layer-load-error, .layer-about-btn, .layer-about-panel, .layer-color-panel';
+
+function isLayersPeek() {
+	var lc = document.getElementById('layerControl');
+	return !!lc && lc.classList.contains('is-peek');
+}
+function layersPeekButton() {
+	var btn = document.getElementById('layersPeekExpand');
+	if (btn) return btn;
+	var head = document.getElementById('layerControlContainer');
+	if (!head) return null;
+	btn = document.createElement('button');
+	btn.type = 'button';
+	btn.id = 'layersPeekExpand';
+	btn.className = 'layer-panel-btn is-active layers-peek-expand';
+	btn.textContent = 'SHOW ALL LAYERS';
+	btn.setAttribute('aria-controls', 'layerControl');
+	btn.hidden = true;
+	btn.addEventListener('click', function () {
+		var back = layersPeekFrom;
+		setLayersPeek(false);
+		if (!back || !document.contains(back)) return;
+		// The switch itself is a 1px hidden box; show its whole row, which grew its buttons when it was switched on.
+		back.focus({ preventScroll: true });
+		var row = back.closest('.layer-item');
+		if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
+	});
+	head.appendChild(btn);
+	return btn;
+}
+function measureLayersPeek() {
+	var lc = document.getElementById('layerControl');
+	var head = document.getElementById('layerControlContainer');
+	if (lc && head && isLayersPeek()) lc.style.setProperty('--peek-h', head.offsetHeight + 'px');
+}
+function setLayersPeek(on, from) {
+	var lc = document.getElementById('layerControl');
+	var head = document.getElementById('layerControlContainer');
+	if (!lc || !head) return;
+	if (!on && !isLayersPeek()) return;
+	var btn = on ? layersPeekButton() : document.getElementById('layersPeekExpand');
+	lc.classList.toggle('is-peek', on);
+	Array.prototype.forEach.call(lc.children, function (part) {
+		if (part === head) return;
+		if (on) { part.setAttribute('inert', ''); part.dataset.peekInert = '1'; }
+		else if (part.dataset.peekInert) { part.removeAttribute('inert'); delete part.dataset.peekInert; }
+	});
+	if (btn) btn.hidden = !on;
+	if (on) {
+		layersPeekFrom = from || null;
+		// The top part is built by JS/layer-control.js after this script runs; watch it from the first shrink.
+		if (window.ResizeObserver && !head.dataset.peekObserved) {
+			head.dataset.peekObserved = '1';
+			new ResizeObserver(measureLayersPeek).observe(head);
+		}
+		measureLayersPeek();
+		// Recently opened gains this layer once its row has handled the switch: measure again then.
+		requestAnimationFrame(measureLayersPeek);
+		// Keyboard focus left in the now hidden list goes to the button that brings it back.
+		var active = document.activeElement;
+		if (btn && active && lc.contains(active) && !head.contains(active)) btn.focus();
+	} else {
+		lc.style.removeProperty('--peek-h');
+	}
+}
+(function () {
+	function notePress(e) {
+		if (e.type === 'keydown' && e.key !== ' ' && e.key !== 'Enter') return;
+		layersPeekPress = null;
+		var t = e.target;
+		var row = t && t.closest ? t.closest('.layer-item') : null;
+		if (!row || t.closest(LAYERS_PEEK_NOT_A_SWITCH)) return;
+		layersPeekPress = { row: row, at: Date.now() };
+	}
+	document.addEventListener('pointerdown', notePress, true);
+	document.addEventListener('keydown', notePress, true);
+	// Capture: a row's own click handler switches its layer with a change event that does not bubble.
+	document.addEventListener('change', function (e) {
+		var press = layersPeekPress;
+		layersPeekPress = null;
+		var cb = e.target;
+		if (!press || !cb || cb.type !== 'checkbox' || !cb.checked || !press.row.contains(cb)) return;
+		if (Date.now() - press.at > LAYERS_PEEK_PRESS_MS) return;
+		var lc = document.getElementById('layerControl');
+		if (!NARROW_LAYOUT.matches || !isLayersSheetOpen() || !lc.contains(cb)) return;
+		var tourCard = document.querySelector('.tour-card');
+		if (tourCard && !tourCard.hidden) return; // the tour is pointing at the panel
+		setLayersPeek(true, cb);
+	}, true);
+	// A recently opened layer's name scrolls the list to its row: bring the list back first.
+	document.addEventListener('click', function (e) {
+		if (isLayersPeek() && e.target && e.target.closest && e.target.closest('.recent-layer')) setLayersPeek(false);
+	}, true);
+})();
 function isKeyPanelsOpen() {
 	var panels = document.getElementById('keyPanels');
 	return !!panels && panels.classList.contains('open');
@@ -43,8 +145,9 @@ function setKeyPanels(open) {
 	else if (NARROW_LAYOUT.addListener) NARROW_LAYOUT.addListener(onLayoutChange);
 })();
 
-// Menu button toggles the Layers sheet and animates its icon
+// The LAYERS button toggles the Layers sheet; on a shrunk sheet it first brings the whole list back.
 document.getElementById('menuBtn').addEventListener('click', function() {
+	if (isLayersSheetOpen() && isLayersPeek()) { setLayersPeek(false); return; }
 	var open = !isLayersSheetOpen();
 	if (open) setKeyPanels(false);
 	setLayersSheet(open);
@@ -73,10 +176,12 @@ document.getElementById('menuBtn').addEventListener('click', function() {
 })();
 
 // For JS/layer-control.js: a layer that failed to load says so in its row, which on the
-// narrow layout is inside the Layers sheet - open it so the note is seen.
+// narrow layout is inside the Layers sheet - open it (whole, not shrunk) so the note is seen.
 window.AthensGIS = window.AthensGIS || {};
 window.AthensGIS.showLayersSheet = function () {
-	if (!NARROW_LAYOUT.matches || isLayersSheetOpen()) return;
+	if (!NARROW_LAYOUT.matches) return;
+	setLayersPeek(false);
+	if (isLayersSheetOpen()) return;
 	setKeyPanels(false);
 	setLayersSheet(true);
 };

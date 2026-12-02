@@ -56,9 +56,6 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
       --ochre-wash: #f8f0dc;
       --steel: #4682b4;
       --score-bad: #b3261e;
-      /* The header's backdrop-filter makes it the containing block of the fixed buttons
-         inside it, so their offsets are measured from the header's own (1px-bordered) box. */
-      --hdr-btn-top: calc((var(--hdr-h) - 28px) / 2 - 1px);
     }
 
     /* ── Welcome dialog (JS/welcome.js) ─────────────────────────────────────
@@ -285,6 +282,82 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
       line-height: 1.45;
     }
 
+    /* A line drawing of what each page is for, faint in the card behind the text; it plays a short animation on
+       hover and keyboard focus. 3D Viewer: the sun crosses the sky and the shadows swing. Repository: its map layers
+       fan apart. About: a flow chart (sources → the repository → the map) where the data flows and the boxes light up. */
+    .welcome-go-link { position: relative; overflow: hidden; isolation: isolate; }
+    .welcome-go-link > :not(.welcome-go-art) { position: relative; z-index: 1; }
+    /* The drawing has its own band at the bottom of the card, centred, so it never sits under the text. */
+    .welcome-go-link { padding-bottom: 78px; }
+    .welcome-go-art {
+      position: absolute; left: 50%; bottom: 8px; z-index: 0;
+      height: 64px; width: auto; max-width: 86%; transform: translateX(-50%); pointer-events: none;
+      opacity: .6; transition: opacity .3s;
+      fill: none; stroke: #374151; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .welcome-go-link:hover .welcome-go-art,
+    .welcome-go-link:focus-visible .welcome-go-art { opacity: 1; }
+    /* The description stays readable over the drawing: a soft halo in the card's own background colour. */
+    .welcome-go-link { --wg-bg: #ffffff; }
+    .welcome-go-link:hover { --wg-bg: #f6f7f5; }
+    .welcome-go-link.is-new { --wg-bg: var(--ochre-wash); }
+    .welcome-go-link.is-new:hover { --wg-bg: #f3e6c4; }
+    .welcome-go-desc { text-shadow: 0 0 3px var(--wg-bg), 0 0 6px var(--wg-bg), 0 0 10px var(--wg-bg); }
+    .welcome-go-art * { transform-box: view-box; }
+
+    /* 3D Viewer: sun, buildings, shadows */
+    .art-3d .art-arc { stroke-dasharray: 2 4; opacity: .55; }
+    .art-3d .art-sun { stroke: var(--ochre-deep); fill: none; transform-origin: 105px 66px; transition: transform 1.2s cubic-bezier(.45,.05,.25,1); }
+    .art-3d .art-sun circle { fill: var(--ochre); stroke: none; }
+    .art-3d .art-bldg path { fill: rgba(255, 255, 255, .7); }
+    .art-3d .art-bldg .art-win { fill: none; stroke-width: 1.6; opacity: .6; }
+    .art-3d .art-tree circle { fill: rgba(63, 125, 51, .18); stroke: #3f7d33; }
+    .art-3d .art-tree path { stroke: #3f7d33; }
+    .art-3d .art-shadows rect { fill: #374151; stroke: none; opacity: .28; transform-origin: 0 84px; transform: skewX(52deg); transition: transform 1.2s cubic-bezier(.45,.05,.25,1); }
+    .welcome-go-link:hover .art-3d .art-sun,
+    .welcome-go-link:focus-visible .art-3d .art-sun { transform: rotate(-78deg); }
+    .welcome-go-link:hover .art-3d .art-shadows rect,
+    .welcome-go-link:focus-visible .art-3d .art-shadows rect { transform: skewX(-52deg); }
+
+    /* Repository: its map layers fan apart */
+    .art-layers .art-sheet path:first-child { fill: #ffffff; }
+    .art-layers .s2 .art-fill { fill: rgba(201, 154, 46, .35); stroke: var(--ochre-deep); }
+    .art-layers .s3 path { fill: #eef1f4; }
+    .art-layers .art-road { stroke: var(--ochre-deep); stroke-width: 1.8; }
+    .art-layers .art-dot { fill: var(--ochre); stroke: none; }
+    .art-layers .art-sheet { transition: transform .7s cubic-bezier(.2,.7,.2,1); }
+    .art-layers .s2 { transform: translateY(-8px); }
+    .art-layers .s1 { transform: translateY(-16px); }
+    .welcome-go-link:hover .art-layers .s2,
+    .welcome-go-link:focus-visible .art-layers .s2 { transform: translateY(-16px); }
+    .welcome-go-link:hover .art-layers .s1,
+    .welcome-go-link:focus-visible .art-layers .s1 { transform: translateY(-32px); }
+
+    /* About: a small flow chart. On hover the data runs along the arrows, the repository box lights up, then the map pin. */
+    .art-flow .art-node { fill: #ffffff; transition: fill .35s, stroke .35s; }
+    .art-flow .art-node-lines { opacity: .55; }
+    .art-flow .n3 { fill: var(--ochre-wash); stroke: var(--ochre-deep); }
+    .art-flow .n4 path { fill: #ffffff; }
+    .art-flow .n4 circle { fill: #374151; stroke: none; }
+    .art-flow .art-link { stroke-dasharray: 3 3; }
+    .art-flow .art-head { opacity: .8; }
+    .welcome-go-link:hover .art-flow .art-link,
+    .welcome-go-link:focus-visible .art-flow .art-link { stroke: var(--ochre-deep); stroke-width: 1.8; animation: wgArtFlow .6s linear infinite; }
+    .welcome-go-link:hover .art-flow .art-head,
+    .welcome-go-link:focus-visible .art-flow .art-head { stroke: var(--ochre-deep); }
+    .welcome-go-link:hover .art-flow .n3,
+    .welcome-go-link:focus-visible .art-flow .n3 { fill: var(--ochre); transition-delay: .3s; }
+    .welcome-go-link:hover .art-flow .n4 path,
+    .welcome-go-link:focus-visible .art-flow .n4 path { fill: var(--ochre); stroke: #8a6410; transition: fill .35s .7s, stroke .35s .7s; }
+    .welcome-go-link:hover .art-flow .n4,
+    .welcome-go-link:focus-visible .art-flow .n4 { animation: wgArtPop .5s .7s cubic-bezier(.3,1.6,.5,1) both; transform-origin: 150px 61px; }
+    @keyframes wgArtFlow { to { stroke-dashoffset: -12; } }
+    @keyframes wgArtPop { 0% { transform: scale(1); } 50% { transform: scale(1.25); } 100% { transform: scale(1); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .welcome-go-art, .welcome-go-art * { transition: none !important; animation: none !important; }
+    }
+
     .welcome-foot {
       display: flex;
       align-items: center;
@@ -327,6 +400,25 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
        buttons drop below, right-aligned, and the note keeps a readable width. */
     .welcome-foot { flex-wrap: wrap; row-gap: 14px; }
     .welcome-foot .welcome-meta { flex: 1 1 280px; }
+    /* "Don't show this on future visits" (JS/welcome.js): its own line between the note and the
+       buttons, ticked in Ochre Deep like a layer switch that is on. The label is the target, 24px+. */
+    .welcome-hide {
+      flex: 1 1 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 24px;
+      color: #4b5563;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .welcome-hide input {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--ochre-deep);
+      cursor: pointer;
+    }
     .welcome-actions {
       display: flex;
       flex: 0 0 auto;
@@ -508,6 +600,7 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
 
     #welcomeModal a:focus-visible,
     #welcomeModal button:focus-visible,
+    #welcomeModal input:focus-visible,
     #openWelcome:focus-visible {
       outline: 3px solid var(--steel);
       outline-offset: 2px;
@@ -1213,7 +1306,7 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
       font-weight: 400;
       letter-spacing: 3px;
       text-transform: uppercase;
-      padding: 0 200px;      /* both sides, so the title stays centered clear of the buttons */
+      padding: 0 300px;      /* both sides, so the title stays centered clear of the page buttons + LinkedIn (~280px) */
       white-space: nowrap;
       font-size: 24px;
       font-family: "Avenir Next", Avenir, "Helvetica Neue", "Segoe UI", Roboto, "Helvetica", Arial, sans-serif;
@@ -1259,43 +1352,63 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
     @media (min-width: 901px) {
       body:not(.viewer-3d) header { left: 360px; }
     }
-    /* Narrower desktops: the main map's header is short (it starts after the layer
-       panel), so the title gives up its left reserve and steps down a size. */
+    /* The main map's header is short (it starts after the layer panel), so below 1366px
+       the title gives up part of its left reserve (it stays clear of the page buttons
+       on the right), below 1266px all of it and steps down a size, and below 1000px
+       the "3D Viewer" button shortens to "3D". */
+    @media (min-width: 1266px) and (max-width: 1365px) {
+      body:not(.viewer-3d) header { padding-left: 200px; }
+    }
     @media (min-width: 901px) and (max-width: 1265px) {
-      body:not(.viewer-3d) header { padding: 0 196px 0 16px; font-size: 20px; letter-spacing: 2px; }
+      header { padding: 0 300px 0 16px; }
+      body:not(.viewer-3d) header { font-size: 20px; letter-spacing: 2px; }
+    }
+    @media (min-width: 901px) and (max-width: 999px) {
+      body:not(.viewer-3d) header { padding-right: 228px; }
+      body:not(.viewer-3d) .page-btn .pb-l { display: none; }
+      body:not(.viewer-3d) .page-btn .pb-s { display: inline; }
     }
 
-    #linkedin-btn {
-      position: fixed;
-      top: var(--hdr-btn-top);
+    /* Top right of the header: buttons to the site's other pages, then the LinkedIn icon.
+       One row anchored to the header's right edge (the header is position:absolute, so it
+       is this row's containing block); the header's right padding keeps the title clear. */
+    .header-actions {
+      position: absolute;
+      top: 0;
+      bottom: 0;
       right: 11px;
+      z-index: 1001;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .page-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
+    #linkedin-btn { display: block; }
     #linkedin-btn img {
       display: block;
-      height: 28px /* Adjust size as needed */;
+      height: 28px;
       width: auto;
     }
 
-    /* Switch between the 2D map and the 3D Viewer, just left of the LinkedIn icon.
-       Filled in Attic Ochre (#c99a2e) so the one control that moves between the two views
-       stands out from the slate header on both pages - the single sanctioned accent in the
-       chrome (DESIGN.md). Ink text on it reads ~6.5:1. */
-    .header-switch-btn {
-      position: fixed;
-      top: var(--hdr-btn-top);
-      right: 51px;
-      z-index: 1001;
+    /* Page buttons, as on the About page: Paper with Ink text at rest, Attic Ochre on
+       hover and keyboard focus (Ink on ochre ~6.5:1), a Paper focus ring on the slate bar. */
+    .page-btn {
       display: inline-flex;
       align-items: center;
       box-sizing: border-box;
-      height: 28px;
-      padding: 0 20px;
-      border: 1px solid var(--ochre);
+      height: 34px;
+      padding: 0 16px;
+      border: 1px solid #f6f7f5;
       border-radius: 10px;
-      background: var(--ochre);
+      background: #f6f7f5;
       color: #111827;
-      font-size: 16px;
+      font-family: inherit;
+      font-size: 14px;
       font-weight: 600;
       letter-spacing: 1.5px;
       line-height: 1;
@@ -1303,18 +1416,19 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
       text-transform: uppercase;
       white-space: nowrap;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-      transition: background-color 0.2s, border-color 0.2s;
+      transition: background-color 0.15s, border-color 0.15s;
     }
-    .header-switch-btn:hover {
-      background: var(--ochre-hover);
-      border-color: var(--ochre-hover);
+    .page-btn:hover,
+    .page-btn:focus-visible {
+      background: var(--ochre);
+      border-color: var(--ochre);
       color: #111827;
     }
-    .header-switch-btn:focus-visible {
-      outline: 3px solid #f6f7f5;
-      outline-offset: 2px;
+    .page-btn:active {
+      background: var(--ochre-hover);
+      border-color: var(--ochre-hover);
     }
-    .hsb-short { display: none; }
+    .page-btn .pb-s { display: none; }
 
     /* #about-btn: now a plain text link in #footer, next to Cookies & Privacy -
        styled inline (color: inherit) like that link, same as its neighbour, no
@@ -2058,6 +2172,13 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
       font-size: 20px;
       line-height: 1;
       padding: 0;
+      /* A 24px target (the × glyph alone is 12×20); the negative margin keeps the title bar's height. */
+      min-width: 24px;
+      min-height: 24px;
+      margin: -2px -4px -2px 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
     }
 
@@ -2385,6 +2506,7 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
 
     #cookie-accept-btn,
     #cookie-reject-btn {
+      min-height: 24px; /* the smallest target a pointer can be expected to hit (WCAG 2.5.8) */
       border-radius: 8px;
       border: 1px solid rgba(171, 199, 222, 0.8);
       background: white;
@@ -2502,7 +2624,7 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
     .layer-panel-btn:focus-visible,
     .recent-layer:focus-visible,
     #menuBtn:focus-visible,
-    #viewer-switch-btn:focus-visible,
+    .page-btn:focus-visible,
     #linkedin-btn:focus-visible,
     #datasetSearchModeToggle:focus-visible,
     #datasetSearchClear:focus-visible,
@@ -2512,12 +2634,12 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
       outline-offset: 2px;
     }
     /* On the slate header the steel ring is only 1.9:1; Paper is 7:1 there. */
-    #menuBtn:focus-visible,
-    #viewer-switch-btn:focus-visible,
+    .page-btn:focus-visible,
     #linkedin-btn:focus-visible {
       outline-color: #f6f7f5;
     }
     .subcategory-header:focus-visible,
+    .layer-about-btn:focus-visible,
     .layer-item-actions .download-button:focus-visible,
     .layer-item-actions .color-button:focus-visible,
     .layer-item-actions button:focus-visible,
@@ -2707,6 +2829,93 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
       align-items: flex-start;
       gap: 8px;
       order: 1;
+    }
+    /* A row's first line: the label (symbol, name, switch), then the i that opens the layer's
+       description (buildLayerAbout in JS/layer-control.js). The source line and the description
+       follow it, above the action buttons (order 2). */
+    .layer-item-head {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      width: 100%;
+      order: 1;
+    }
+    .layer-item-head label { flex: 1 1 auto; min-width: 0; }
+    .layer-about-btn {
+      order: 2; /* after the label, which every row rule gives order 1 */
+      flex: 0 0 24px;
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: none;
+      border-radius: 9999px;
+      background: transparent;
+      color: #4b5563; /* Ink Soft */
+      cursor: pointer;
+      transition: background-color 0.2s, color 0.2s;
+    }
+    .layer-about-btn:hover { background: var(--hover-wash); color: #111827; }
+    .layer-about-btn[aria-expanded="true"] { background: rgba(55, 65, 81, 0.12); color: #111827; }
+    .layer-about-btn svg { display: block; }
+    /* Where the data comes from, under the name: one muted line, cut short with an ellipsis
+       (the full text is in its tooltip). Indented to the name: 2px label padding + 14px symbol
+       + 8px gap. */
+    .layer-source {
+      order: 1;
+      max-width: calc(100% - 24px - 26px);
+      margin: -3px 0 0 24px;
+      color: #4b5563; /* Ink Soft */
+      font-size: 11px;
+      line-height: 1.35;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .layer-source[hidden] { display: none; }
+    /* The description the i opens, under the name: plain text on a faint slate wash, then the
+       file's known fields. A long description scrolls inside it. */
+    .layer-about-panel {
+      order: 1;
+      box-sizing: border-box;
+      width: calc(100% - 24px);
+      max-height: 220px;
+      overflow-y: auto;
+      margin: 0 0 4px 24px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(55, 65, 81, 0.06);
+      color: #111827;
+      font-size: 12px;
+      line-height: 1.45;
+      letter-spacing: 0.2px;
+      cursor: default;
+    }
+    .layer-about-panel[hidden] { display: none; }
+    .layer-about-panel p { margin: 0; white-space: pre-line; }
+    .layer-about-panel .layer-about-empty { color: #4b5563; }
+    .layer-about-panel dl {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 2px 8px;
+      margin: 6px 0 0 0;
+      font-size: 11px;
+    }
+    .layer-about-panel dl:first-child { margin-top: 0; }
+    .layer-about-panel dt { color: #4b5563; }
+    .layer-about-panel dd { margin: 0; overflow-wrap: anywhere; }
+
+    /* "Relief": a soft title over Terrain and Shaded Relief, the two rows above the categories
+       (commonLayersWrap in JS/layer-control.js), in the "Recently opened" label's size. */
+    .common-layers-title {
+      margin: 6px 0 2px 8px;
+      color: #4b5563; /* Ink Soft */
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.3px;
     }
     /* Geometry symbol before each layer name (buildLayerGeomIcon in JS/layer-control.js) */
     .layer-geom-icon {
@@ -2976,6 +3185,24 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
       background: rgba(55, 65, 81, 0.7);
       color: white;
     }
+    /* "Show all layers", in the pinned top of the shrunk Layers sheet (phones, JS/ui.js): the
+       sheet's one way back to the list, so it is filled slate as the toolbar's active state,
+       the width of the buttons above it. */
+    .layers-peek-expand {
+      width: 93%;
+      padding: 5px 4px;
+      border-radius: 12px;
+      border-color: transparent;
+      background: var(--slate-glass);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      cursor: pointer;
+    }
+    .layers-peek-expand.is-active:hover { background: rgba(31, 41, 55, 0.95); }
+    .layers-peek-expand[hidden] { display: none; }
 
     .leaflet-control-layers {
       bottom: -75px !important; 
@@ -3200,52 +3427,42 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
     /* With the Layer Information box open in that corner (the scale label moves to its left),
        the right-hand palms stand left of both instead of hiding behind the box. */
     body.layer-info-open .arcade-palms .palms-right { right: 505px; }
-    /* The Arcade row wears the Arcade map's own colours - sea to open country - under a gloss
-       that makes it a raised, toy-like button (a soft dark line, no coloured stripe, at its foot).
-       The shades are the map's, deepened so the white label keeps 4.5:1 against all of them. */
-    #basemap-dropdown li[data-basemap="arcade"] {
-      color: #ffffff;
-      font-weight: 600;
-      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
-      background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.08) 46%, rgba(0, 0, 0, 0) 54%, rgba(0, 0, 0, 0.2) 100%),
-        linear-gradient(100deg, #1f6f8f 0%, #2a7f96 38%, #3f7a5c 100%);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.55),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.22),
-        0 2px 4px rgba(0, 0, 0, 0.3);
+    /* The Arcade row ("Vice City style") is a plain row like the other four, marked new with the
+       ochre tag the welcome dialog gives the 3D Viewer (DESIGN.md: ochre marks what is new). Drawn
+       here, not in the markup, so the row's text stays its name; screen readers skip it. */
+    #basemap-dropdown li[data-basemap="arcade"]::after {
+      content: "NEW";
+      content: "NEW" / "";
+      display: inline-block;
+      margin-left: 8px;
+      padding: 1px 6px;
+      border-radius: 9999px;
+      background: var(--ochre);
+      color: #111827;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+      vertical-align: 1px;
     }
-    #basemap-dropdown li[data-basemap="arcade"]:hover {
-      filter: brightness(1.08);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.55),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.22),
-        0 2px 6px rgba(0, 0, 0, 0.3);
-    }
-    #basemap-dropdown li[data-basemap="arcade"].active-basemap {
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.55),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.22),
-        0 1px 4px rgba(0, 0, 0, 0.3);
-    }
-    /* "HOT": a small note on the corner of the closed BASEMAPS button (the BETA tag's shape, in
-       warm colours), gone while the menu is open. Decoration: it takes no clicks. */
+    /* "NEW": a small ochre note on the corner of the closed BASEMAPS button (the welcome dialog's
+       New badge, at the BETA tag's size), gone while the menu is open. Decoration: it takes no clicks.
+       Ink Deep on ochre is about 6.5:1. */
     .basemap-hot {
       position: absolute;
       top: -7px;
       right: -6px;
       z-index: 3;
       padding: 1px 6px;
-      border-radius: 6px;
+      border-radius: 9999px;
       font-family: "Avenir Next", Avenir, "Helvetica Neue", "Segoe UI", Roboto, "Helvetica", Arial, sans-serif;
       font-size: 9px;
       font-weight: 700;
       letter-spacing: 0.5px;
       line-height: 1.4;
-      color: #ffffff;
-      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
-      background: linear-gradient(180deg, #f2622e 0%, #c81e4a 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+      color: #111827;
+      background: var(--ochre);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
       pointer-events: none;
       -webkit-user-select: none;
       user-select: none;
@@ -3282,6 +3499,11 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
       right: 10px;
       color: rgba(17, 24, 39, 1);
       font-weight: 700;
+    }
+    /* The Arcade row's NEW tag stays after its name when that row is the chosen one. */
+    #basemap-dropdown li[data-basemap="arcade"].active-basemap::after {
+      position: static;
+      color: #111827;
     }
 
     #legend-bar {
@@ -3719,10 +3941,14 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
       #keyPanels #layerInfoContent { padding: 0 4px; }
 
 
-      #cookie-consent-box {
+      /* Under the search pill's row, like the sheets. Both selectors: the desktop rule
+         body.announcement-hidden #cookie-consent-box (top: var(--below-hdr)) outranks a plain
+         #cookie-consent-box and used to lift the box under the search pill, hiding its first line. */
+      #cookie-consent-box,
+      body.announcement-hidden #cookie-consent-box {
         left: 50%;
-        top: 20%;
-        transform: translate(-50%,50%);
+        top: calc(var(--below-hdr) + 92px);
+        transform: translateX(-50%);
         right: auto;
         bottom: auto;
         height: auto;
@@ -3790,43 +4016,52 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
       :root { --hdr-gap: 6px; --hdr-h: 42px; }
       header {
         border-radius: 12px;
-        padding: 0 84px 0 44px;
+        padding: 0 240px 0 12px;   /* right: page buttons + LinkedIn (~224px); the LAYERS button is on the map */
         font-size:17px;
         letter-spacing: 1px;
         z-index: 8000;
       }
-      /* Compact: "3D" / "2D", between the title and the LinkedIn icon. */
-      .header-switch-btn {
-        top: calc((var(--hdr-h) - 26px) / 2 - 1px);
-        right: 43px;
-        z-index: 8001;
-        height: 26px;
-        padding: 0 9px;
+      /* Page buttons: a little smaller in the 42px bar, closer to the edge. */
+      .header-actions { right: 5px; gap: 8px; z-index: 8001; }
+      .page-nav { gap: 6px; }
+      .page-btn {
+        height: 30px;
+        padding: 0 12px;
         font-size: 13px;
         letter-spacing: 1px;
       }
-      .hsb-full { display: none; }
-      .hsb-short { display: inline; }
-      #linkedin-btn {
-        position: fixed;
-        top: var(--hdr-btn-top);
-        right: 5px;
-      }
+      /* LAYERS: on the map at the bottom left, in BASEMAPS's recipe at the right (slate glass,
+         38px, 10px corners, a 12px white word). Open: white, as BASEMAPS is under the pointer. */
       #menuBtn {
-        display: block !important;
+        display: inline-flex !important;
+        align-items: center;
+        gap: 6px;
         position: fixed;
-        left: calc(var(--hdr-gap) + 2px);
-        top: calc(var(--hdr-gap) + 2px);
+        left: 10px;
+        top: auto;
+        bottom: calc(120px + var(--ftr-grow, 0px));
         height: 38px;
-        width: 40px;
-        z-index: 9000;
-        background: transparent;
+        padding: 0 12px 0 10px;
+        z-index: 2002;
+        background: var(--slate-glass);
         color: white;
         border: none;
         border-radius: 10px;
-        font-size: 30px;
-        padding: 0;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        -webkit-backdrop-filter: blur(7px);
+        backdrop-filter: blur(7px);
+        font-family: "Avenir Next", Avenir, "Helvetica Neue", "Segoe UI", Roboto, "Helvetica", Arial, sans-serif;
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.5px;
         line-height: 1;
+        cursor: pointer;
+        transition: background-color 0.2s, color 0.2s;
+      }
+      #menuIcon, #menuIcon svg { display: block; }
+      #menuBtn[aria-expanded="true"] {
+        background: #ffffff;
+        color: #111827;
       }
       #openWelcome {
         top: var(--below-hdr);
@@ -3855,6 +4090,15 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
         padding: 0 8px 8px 8px;
         font-size: 14px;
         animation: 0s;
+      }
+      /* Shrunk after a layer is switched on in it (setLayersPeek in JS/ui.js): only its pinned
+         top part stays, with "Show all layers", so the map shows the layer. --peek-h is that
+         part's measured height. */
+      #layerControl.is-peek {
+        bottom: auto;
+        max-height: var(--peek-h, 160px);
+        overflow: hidden;
+        padding-bottom: 0;
       }
       .layer-filter-dropdown {
         left: 50% !important;
@@ -4119,17 +4363,23 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
         padding: 0;
         white-space: nowrap;
       }
-
-      #menuIcon.animated {
-        transform: rotate(180deg) scale(1.2);
-        transition: transform 0.5s;
-      }
       ::-webkit-scrollbar {
         display: none;
       }
     }
 
-    /* The narrowest phones: the title at 17px runs under the menu and 3D buttons. */
+    /* Phones: the page buttons take their short labels ("MAP" / "3D" / "ABOUT"), and the
+       main map's title may wrap onto two lines ("ATHENS GIS / REPOSITORY") beside them. */
+    @media (max-width: 520px) {
+      .page-btn { padding: 0 10px; }
+      .page-btn .pb-l { display: none; }
+      .page-btn .pb-s { display: inline; }
+      header { padding-right: 172px; }
+      body:not(.viewer-3d) header { font-size: 15px; letter-spacing: 1px; }
+      header .site-title { white-space: normal; line-height: 17px; }
+    }
+
+    /* The narrowest phones: the two-line title a size smaller still, beside the page buttons. */
     @media (max-width: 370px) {
       body:not(.viewer-3d) header {
         font-size: 14px;
@@ -4142,6 +4392,11 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
     @media (max-width: 900px) and (max-height: 520px) {
       #layerControl { bottom: calc(30px + var(--ftr-grow, 0px)); }
       #keyPanels { max-height: calc(100dvh - var(--below-hdr) - 92px - 30px - var(--ftr-grow, 0px)); }
+      /* Wider, with the buttons beside the text, so the cookie box stays short and clears the
+         toolbar below it (about 253px down on a 375px-high phone); 140px narrower than the window,
+         so it also clears the zoom buttons on the right. */
+      #cookie-consent-box,
+      body.announcement-hidden #cookie-consent-box { max-width: min(560px, calc(100vw - 140px)); flex-direction: row; align-items: flex-end; }
     }
 
     #zoomSelectedBtn {
@@ -4222,13 +4477,6 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
 
   /* The export menu keeps its fade (its hide waits for that transition) but does not slide. */
   #exportSizeMenu { transform: none !important; }
-
-  /* The phone menu icon swaps between the bars and the cross without spinning. */
-  #menuIcon,
-  #menuIcon.animated {
-    transform: none;
-    transition: none !important;
-  }
 
   header { scroll-behavior: auto; }
 }

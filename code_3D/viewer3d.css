@@ -8,7 +8,7 @@
 
 /* Header stays visible (and clickable) above the loading overlay. */
 .viewer-3d header { z-index: 1160; }
-.viewer-3d .header-switch-btn { z-index: 1161; }
+.viewer-3d .header-actions { z-index: 1161; }
 
 /* Desktop only (mobile keeps its own two-line layout below): the "3D Viewer" badge's
    own padding makes its box taller than the header's plain-text line, which would
@@ -745,14 +745,15 @@
 
 /* ---------- Phones (matches style.css's 900px breakpoint) ---------- */
 @media (max-width: 900px) {
-  /* The longer title doesn't fit beside the LinkedIn icon: two lines, left-aligned.
-     Right padding just clears that icon now - "About" moved to the footer. */
+  /* The longer title doesn't fit beside the page buttons: "3D Viewer" only, left-aligned.
+     Right padding clears the page buttons + LinkedIn (~234px; ~172px with the short
+     labels below 521px). */
   .viewer-3d header {
     justify-content: flex-start;
     text-align: left;
     font-size: 15px;
     line-height: 18px;
-    padding: 0 92px 0 12px;
+    padding: 0 248px 0 12px;
   }
   /* .header-title/.header-3d set their own font-size unconditionally above (an
      inherited value never wins over an explicit rule) - restate the mobile sizes
@@ -802,6 +803,10 @@
   #sun-panel.folded #sun-fab svg { width: 22px; height: 22px; }
 
   .notice3d-item { white-space: normal; max-width: calc(100vw - 40px); text-align: center; }
+}
+/* Phones: short page-button labels (style.css), so less room reserved for them. */
+@media (max-width: 520px) {
+  .viewer-3d header { padding-right: 184px; }
 }
 
 /* ---------- Building info popup (code_3D/building-info.js) ---------- */

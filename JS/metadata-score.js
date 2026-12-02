@@ -6,7 +6,8 @@
 // What is scored: the layer's description file (info/**/*.txt: a description line followed by
 // "<p>Key: value<p/>" lines - the format JS/dataset-search.js also reads), how the layer is offered
 // (download, format, search) and, for vector layers, which attribute fields of the data are empty
-// (JS/attribute-report.js, which tools/build-attribute-report.mjs generates from the data files).
+// (data/attribute-report.json, measured in the admin dashboard and read by reportReady below; until it arrives, or
+// when there is none, JS/attribute-report.js, which tools/build-attribute-report.mjs generates on the PC).
 // It measures documentation and access only, not whether the data is accurate.
 //
 // Every factor earns a credit from 0 to 1 of its points: most are all or nothing, a few are graded
@@ -54,7 +55,7 @@
   // (30 words is two or three sentences; the layers' descriptions run from 3 to 50 words).
   var DESCRIPTION_FULL_WORDS = 30;
 
-  // What tools/build-attribute-report.mjs recorded about a layer's data (JS/attribute-report.js), or null.
+  // What the attribute report recorded about a layer's data (window.AthensAttributeReport: see reportReady), or null.
   function attributeEntry(layer) {
     var report = window.AthensAttributeReport;
     return (report && report.layers && report.layers[layer.geojson || layer.file]) || null;
@@ -235,4 +236,60 @@
     scoreLayer: scoreLayer,
     summarize: summarize
   };
+
+  // ── The attribute report measured in the admin dashboard (data/attribute-report.json) ──────────
+  // JS/attribute-report.js (made on the PC) is the backup. The dashboard's "Measure attribute fields" saves newer
+  // numbers to the data bucket; reportReady fetches them and, when the file is valid, replaces
+  // window.AthensAttributeReport (scoreLayer reads it each time it scores). It never rejects: true when the file was
+  // used, false when the backup stays (no file, a bad file, no CONFIG as in the dashboard, or no answer within 3 s,
+  // after which a late answer is ignored). The About page waits for it before scoring; the map scores a layer when
+  // its information box opens, by which time the file has normally arrived.
+  window.AthensMetadataScore.reportReady = (function () {
+    var TIMEOUT_MS = 3000;
+    function isObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+    function isReport(file) {
+      return isObject(file) && file.version === 1 && typeof file.measuredAt === 'string' &&
+        /^\d{4}-\d{2}-\d{2}/.test(file.measuredAt) && isObject(file.layers);
+    }
+    try {
+      var base = window.CONFIG && typeof window.CONFIG.R2_BASE_URL === 'string' ? window.CONFIG.R2_BASE_URL.replace(/\/+$/, '') : '';
+      if (!base || typeof window.fetch !== 'function') return Promise.resolve(false);
+      return new Promise(function (resolve) {
+        var settled = false;
+        var controller = null;
+        function finish(value) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(value);
+        }
+        var timer = setTimeout(function () {
+          finish(false);
+          try { if (controller) controller.abort(); } catch (err) { /* ignore */ }
+        }, TIMEOUT_MS);
+        try {
+          var options = { cache: 'no-cache' };
+          if (typeof AbortController === 'function') {
+            controller = new AbortController();
+            options.signal = controller.signal;
+          }
+          window.fetch(base + '/data/attribute-report.json', options)
+            .then(function (response) {
+              if (!response.ok) throw new Error('HTTP ' + response.status);
+              return response.json();
+            })
+            .then(function (file) {
+              if (settled || !isReport(file)) { finish(false); return; } // late or unusable: the backup stays
+              window.AthensAttributeReport = { generated: file.measuredAt.slice(0, 10), layers: file.layers };
+              finish(true);
+            })
+            .catch(function () { finish(false); });
+        } catch (err) {
+          finish(false);
+        }
+      });
+    } catch (err) {
+      return Promise.resolve(false);
+    }
+  })();
 })();

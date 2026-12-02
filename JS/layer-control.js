@@ -357,8 +357,9 @@ function showLayerLoadError(row, cb){
 
 // Works out a layer's metadata score (JS/metadata-score.js, the same one the About page shows) and
 // keeps its class in AthensGIS.layerMetadataScores, where ensureInfoBoxUpdate() shows it under the
-// layer's title in the Layer information box. The attribute report it reads (JS/attribute-report.js)
-// is loaded with the page, so there is nothing to wait for.
+// layer's title in the Layer information box. The attribute report it reads is the one measured in the
+// dashboard (data/attribute-report.json, fetched by AthensMetadataScore.reportReady as the page loads), or
+// the backup JS/attribute-report.js until it arrives; a layer opened in the first moments may use the backup.
 // Returns the description text unchanged and never throws: if scoring fails, the description
 // is still shown, just without a score.
 function recordMetadataScore(layer, text){
@@ -604,6 +605,132 @@ function setLayerLabel(label, name, geom){
   label.appendChild(document.createTextNode(name));
 }
 
+// The "Relief" group above the categories: Terrain and Shaded Relief, the two layers drawn outside the list, under a
+// soft title. Either row can be switched off in the admin dashboard, so the first row drawn makes the group.
+function commonLayersWrap(panel){
+  var wrap = document.getElementById('common-layers-wrap');
+  if(wrap) return wrap;
+  wrap = document.createElement('div');
+  wrap.id = 'common-layers-wrap';
+  wrap.setAttribute('role', 'group');
+  var title = document.createElement('p');
+  title.className = 'common-layers-title';
+  title.id = 'commonLayersTitle';
+  title.textContent = 'Relief';
+  wrap.setAttribute('aria-labelledby', title.id);
+  wrap.appendChild(title);
+  panel.appendChild(wrap);
+  return wrap;
+}
+
+// ── About a layer ───────────────────────────────────────────────────────────────────────────────────────
+// What a row says about its layer before it is switched on (layer panel review, 2026-12-02): a muted line
+// under the name with the data's source, and an i button that opens the layer's description and known
+// fields under the row, without loading the layer. Both come from the layer's info/*.txt file, which
+// JS/dataset-search.js reads for every layer once the page is idle and shares as AthensGIS.layerAbout
+// (get(name), load(), loaded); its 'athensgis:layer-about-ready' event fills the lines of rows drawn
+// before then. The i and the line sit outside the <label>, which names the layer's switch and stays the
+// name alone. Everything from the file is set as text, never as markup.
+var LAYER_ABOUT_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5h.01"/></svg>';
+var LAYER_ABOUT_FIELDS = [['source', 'Source'], ['coverage', 'Coverage'], ['uploaded', 'Uploaded'], ['updated', 'Updated']];
+
+// The layer's lines once the files have been read, else null.
+function layerAboutOf(name){
+  var api = window.AthensGIS && window.AthensGIS.layerAbout;
+  return api && api.loaded ? api.get(name) : null;
+}
+
+function fillLayerSource(line){
+  var meta = layerAboutOf(line.dataset.layer);
+  var source = meta && meta.source ? String(meta.source) : '';
+  line.textContent = source;
+  line.title = source ? 'Source: ' + source : '';
+  line.hidden = !source;
+}
+
+function renderLayerAbout(panel, meta){
+  panel.textContent = '';
+  var known = LAYER_ABOUT_FIELDS.filter(function(f){ return meta && meta[f[0]]; });
+  if(!meta || (!meta.description && !known.length)){
+    var none = document.createElement('p');
+    none.className = 'layer-about-empty';
+    none.textContent = 'No description for this layer yet.';
+    panel.appendChild(none);
+    return;
+  }
+  if(meta.description){
+    var desc = document.createElement('p');
+    desc.className = 'layer-about-desc';
+    desc.textContent = String(meta.description).replace(/<[^>]*>/g, '');
+    panel.appendChild(desc);
+  }
+  if(known.length){
+    var list = document.createElement('dl');
+    known.forEach(function(f){
+      var term = document.createElement('dt');
+      term.textContent = f[1];
+      var value = document.createElement('dd');
+      value.textContent = String(meta[f[0]]);
+      list.appendChild(term);
+      list.appendChild(value);
+    });
+    panel.appendChild(list);
+  }
+}
+
+// The row's head (its label, then the i), the source line and the closed description panel; the row puts
+// them in after its switch, in that order.
+function buildLayerAbout(switchLabel, name, id){
+  var head = document.createElement('div');
+  head.className = 'layer-item-head';
+  head.appendChild(switchLabel);
+  var panelId = id + '__about';
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'layer-about-btn';
+  btn.title = 'About this layer';
+  btn.setAttribute('aria-label', 'About ' + name);
+  btn.setAttribute('aria-expanded', 'false');
+  btn.setAttribute('aria-controls', panelId);
+  btn.innerHTML = LAYER_ABOUT_ICON;
+  head.appendChild(btn);
+  var source = document.createElement('p');
+  source.className = 'layer-source';
+  source.dataset.layer = name;
+  fillLayerSource(source);
+  var panel = document.createElement('div');
+  panel.className = 'layer-about-panel';
+  panel.id = panelId;
+  panel.hidden = true;
+  // A press in the description is for reading it; it must not reach the row, which would switch the layer.
+  panel.addEventListener('click', function(e){ e.stopPropagation(); });
+  btn.addEventListener('click', function(e){
+    e.preventDefault();
+    e.stopPropagation();
+    var open = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', String(open));
+    panel.hidden = !open;
+    if(!open) return;
+    var api = window.AthensGIS && window.AthensGIS.layerAbout;
+    if(api && !api.loaded && typeof api.load === 'function'){
+      panel.textContent = 'Loading…';
+      var pending = api.load();
+      (pending && typeof pending.then === 'function' ? pending : Promise.resolve()).then(function(){
+        if(!panel.hidden) renderLayerAbout(panel, layerAboutOf(name));
+      }, function(){
+        if(!panel.hidden) renderLayerAbout(panel, null);
+      });
+      return;
+    }
+    renderLayerAbout(panel, layerAboutOf(name));
+  });
+  return { head: head, source: source, panel: panel };
+}
+
+document.addEventListener('athensgis:layer-about-ready', function(){
+  Array.prototype.forEach.call(document.querySelectorAll('.layer-source'), fillLayerSource);
+});
+
 // The "Greece" tag after the name of a layer that covers all of Greece (set from the admin dashboard: greece: true
 // in data/layers.json). It sits inside the label, between the name and the switch, but is hidden from screen readers
 // there so the switch is still named by the layer name alone. The switch is described by a hidden sentence instead
@@ -725,7 +852,11 @@ function buildPropertyTable(feature, layerKey){
       : { label: key, value: feature.properties[key] };
     // Escaped: values come from the datasets (many OSM-derived, i.e. publicly editable), labels
     // from the dashboard's file, and this table is injected with innerHTML.
-    rows += '<tr><th>'+escHtml(shown.label)+'</th><td>'+escHtml(shown.value)+'</td></tr>';
+    // An empty value (null, missing or blank text) reads as an em dash rather than an empty cell;
+    // 0 and false are values and stay as they are.
+    var value = shown.value;
+    var empty = value === null || value === undefined || (typeof value === 'string' && value.trim() === '');
+    rows += '<tr><th>'+escHtml(shown.label)+'</th><td>'+(empty ? '—' : escHtml(value))+'</td></tr>';
   }
   return '<table class="feature-properties-table">'+rows+'</table>';
 }
@@ -2066,19 +2197,15 @@ function renderLayerControl(){
     // this "common" layer lives outside layerCategories, but its checkbox id doesn't
     // need to know that.
     var id='Terrain';
-    var commonWrap = document.getElementById('common-layers-wrap');
-    if(!commonWrap){
-      commonWrap = document.createElement('div');
-      commonWrap.id = 'common-layers-wrap';
-      controlDiv.appendChild(commonWrap);
-    }
+    var commonWrap = commonLayersWrap(controlDiv);
     var row=document.createElement('div'); row.className='layer-item'; row.title='Activate layer';
     var cb=document.createElement('input'); cb.type='checkbox'; cb.id=id;
     cb.dataset.layername='Terrain'; cb.dataset.filename=TERRAIN_PMTILES;
     cb.setAttribute('role','switch'); // focusable on/off switch, as in createLayerRow
     cb.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); cb.click(); } });
     var label=document.createElement('label'); label.htmlFor=id; setLayerLabel(label, 'Terrain', 'line'); // contour lines
-    row.appendChild(cb); row.appendChild(label);
+    var about = buildLayerAbout(label, 'Terrain', id);
+    row.appendChild(cb); row.appendChild(about.head); row.appendChild(about.source); row.appendChild(about.panel);
     commonWrap.appendChild(row);
     row.addEventListener('click', function(e){
       if(e.target===cb || e.target===label) return;
@@ -2185,19 +2312,15 @@ function renderLayerControl(){
     if(isCommonLayerInactive(SHADED_RELIEF_PMTILES)) return; // switched off in the admin dashboard
     // Matches 'Shaded Relief'.replace(/\s+/g,'_') - see the comment on Terrain's id above.
     var id='Shaded_Relief';
-    var commonWrap = document.getElementById('common-layers-wrap');
-    if(!commonWrap){
-      commonWrap = document.createElement('div');
-      commonWrap.id = 'common-layers-wrap';
-      controlDiv.appendChild(commonWrap);
-    }
+    var commonWrap = commonLayersWrap(controlDiv);
     var row=document.createElement('div'); row.className='layer-item'; row.title='Activate layer';
     var cb=document.createElement('input'); cb.type='checkbox'; cb.id=id;
     cb.dataset.layername='Shaded Relief'; cb.dataset.filename=SHADED_RELIEF_PMTILES;
     cb.setAttribute('role','switch'); // focusable on/off switch, as in createLayerRow
     cb.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); cb.click(); } });
     var label=document.createElement('label'); label.htmlFor=id; setLayerLabel(label, 'Shaded Relief', 'raster');
-    row.appendChild(cb); row.appendChild(label);
+    var about = buildLayerAbout(label, 'Shaded Relief', id);
+    row.appendChild(cb); row.appendChild(about.head); row.appendChild(about.source); row.appendChild(about.panel);
     commonWrap.appendChild(row); // appended after the Terrain row => sits below it
     row.addEventListener('click', function(e){
       if(e.target===cb || e.target===label) return;
@@ -2524,6 +2647,7 @@ function renderLayerControl(){
     cb.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); cb.click(); } });
     var label=document.createElement('label'); label.htmlFor=id; setLayerLabel(label, info.name, layerGeomOf(info));
     if(info.greece === true) addLayerGreeceTag(label, cb);
+    var about = buildLayerAbout(label, info.name, id);
     var actions = null;
     var dl=document.createElement('a'); dl.href='#'; dl.innerHTML='DOWNLOAD'; dl.className='download-button'; dl.style.display='none'; dl.title='Download the selected layer as ZIP';
     dl.addEventListener('click', function(e){
@@ -2589,7 +2713,9 @@ function renderLayerControl(){
       if(hasFilterConfig) window.LayerFilter.buildButton(info.name, info.file || null, row, actions);
     }
     row.appendChild(cb);
-    row.appendChild(label);
+    row.appendChild(about.head);
+    row.appendChild(about.source);
+    row.appendChild(about.panel);
     if(actions) row.appendChild(actions);
     if(colorPanel) row.appendChild(colorPanel);
     parentEl.appendChild(row);

@@ -66,25 +66,60 @@
       box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
     }
     .site-header .brand { display: flex; align-items: center; min-width: 0; }
-    .site-header .brand img { display: block; height: 40px; width: auto; }
-    .header-actions { margin-left: auto; display: flex; align-items: center; gap: 12px; }
-    .header-btn {
+    /* Text wordmark, as on the About page: two lines centred on each other; the script at the end of the page spreads
+       the second line (--ls) to the width of the first. The negative right margin cancels the trailing letter-space. */
+    .site-header .brand { color: var(--brand-ink); text-decoration: none; }
+    .wordmark { display: flex; flex-direction: column; align-items: center; gap: 5px; text-transform: uppercase; line-height: 1; }
+    .wm-1, .wm-2 { display: block; white-space: nowrap; letter-spacing: var(--ls); margin-right: calc(-1 * var(--ls)); }
+    .wm-1 { --ls: 2px; font-size: 12.5px; font-weight: 500; }
+    .wm-2 { --ls: 1px; font-size: 10px; font-weight: 400; opacity: .85; }
+    @media (max-width: 520px) {
+      .wm-1 { --ls: .6px; font-size: 9.5px; }
+      .wm-2 { --ls: .3px; font-size: 8px; }
+      /* room for the three buttons, with "Repository" in full */
+      .page-nav { gap: 6px; }
+      .page-btn { padding: 0 8px; font-size: 12px; letter-spacing: .5px; }
+    }
+    /* Narrow phones: the wordmark on the first row, the three page buttons centred on a second row. */
+    @media (max-width: 430px) {
+      .site-header { flex-wrap: wrap; justify-content: center; row-gap: 8px; padding: 8px 12px 10px; }
+      .site-header .brand { justify-content: center; width: 100%; }
+      .wm-1 { --ls: 1.3px; font-size: 11px; }
+      .wm-2 { --ls: .6px; font-size: 9px; }
+      .site-header .page-nav { margin-left: 0; width: 100%; justify-content: center; }
+    }
+    /* Page buttons, as on the map, the 3D Viewer and the About page: Paper with Ink text
+       at rest, Attic Ochre on hover and keyboard focus, a Paper focus ring on the slate bar. */
+    .page-nav { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .page-btn {
       display: inline-flex;
       align-items: center;
-      height: 28px;
-      padding: 0 20px;
-      border: 1px solid rgba(246, 247, 245, 0.7);
+      height: 34px;
+      padding: 0 16px;
+      border: 1px solid #f6f7f5;
       border-radius: 10px;
-      color: var(--brand-ink);
-      font-size: 16px;
-      font-weight: 500;
+      background: #f6f7f5;
+      color: #111827;
+      font-size: 14px;
+      font-weight: 600;
       letter-spacing: 1.5px;
+      line-height: 1;
       text-decoration: none;
       text-transform: uppercase;
       white-space: nowrap;
-      transition-duration: 0.2s;
+      word-break: normal;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      transition: background-color 0.15s, border-color 0.15s;
     }
-    .header-btn:hover { background: rgba(246, 247, 245, 0.95); color: #111827; }
+    .page-btn:hover,
+    .page-btn:focus-visible { background: #c99a2e; border-color: #c99a2e; color: #111827; }
+    .page-btn:active { background: #d9ae4a; border-color: #d9ae4a; }
+    .page-btn:focus-visible { outline: 3px solid #f6f7f5; outline-offset: 2px; border-radius: 10px; }
+    .page-btn .pb-s { display: none; }
+    @media (max-width: 900px) {
+      .page-nav { gap: 6px; }
+      .page-btn { height: 30px; padding: 0 12px; font-size: 13px; letter-spacing: 1px; }
+    }
 
     /* ── Policy ─────────────────────────────────────────────────────────── */
     main {
@@ -199,9 +234,9 @@
     @media (max-width: 520px) {
       #cookie-consent-box { bottom: 14px; }
       .site-header { gap: 8px; padding: 4px 10px; }
-      .site-header .brand img { height: 30px; }
-      .header-actions { gap: 8px; }
-      .header-btn { padding: 0 12px; font-size: 13px; letter-spacing: 1px; }
+      .page-btn { padding: 0 10px; }
+      .page-btn .pb-l { display: none; }
+      .page-btn .pb-s { display: inline; }
       main { padding: 24px 16px 48px; }
       h1 { font-size: 24px; }
       #legal-body { padding: 14px 16px 18px; font-size: 14px; }
@@ -218,13 +253,39 @@
 
 <header class="site-header">
   <a class="brand" href="./" target="_blank" rel="noopener" title="Back to the map">
-    <img src="images/63.png" alt="Athens GIS Repository logo">
+    <!-- The same text wordmark as the About page (two lines, the second spread to the width of the first). -->
+    <span class="wordmark"><span class="wm-1">Athens GIS Repository</span><span class="wm-2">Open Access Geospatial Data</span></span>
   </a>
-  <div class="header-actions">
-    <a class="header-btn" href="about.html" target="_blank" rel="noopener" title="About the Athens GIS Repository">About</a>
-    <a class="header-btn" href="./" target="_blank" rel="noopener" title="Open the interactive map">Open map</a>
-  </div>
+  <!-- The site's other pages, top right (light buttons, as on the About page). -->
+  <nav class="page-nav" aria-label="Site pages">
+    <a class="page-btn" href="./" target="_blank" rel="noopener" title="Open the repository (the main map)"><span class="pb-l">Repository</span><span class="pb-s">Repository</span></a>
+    <a class="page-btn" href="3d-viewer.html" target="_blank" rel="noopener" title="Open the 3D Viewer"><span class="pb-l">3D Viewer</span><span class="pb-s">3D</span></a>
+    <a class="page-btn" href="https://athensgis.gr/about" id="header-about-btn" target="_blank" rel="noopener" title="About Athens GIS">About</a>
+  </nav>
 </header>
+<script>
+  // Production serves about.html at the clean URL /about; local servers don't, so point
+  // the header's ABOUT button at the local file there (as the map and 3D Viewer do).
+  (function () {
+    var host = String(window.location.hostname || '').toLowerCase();
+    var aboutBtn = document.getElementById('header-about-btn');
+    if (aboutBtn && host !== 'athensgis.gr') aboutBtn.setAttribute('href', 'about.html');
+  })();
+  // Wordmark: spread the second line so its visible width equals the first (fonts and breakpoints change widths).
+  (function () {
+    var a = document.querySelector('.wm-1'), b = document.querySelector('.wm-2');
+    if (!a || !b) return;
+    function fit() {
+      b.style.removeProperty('--ls');
+      var lsA = parseFloat(getComputedStyle(a).letterSpacing) || 0, lsB = parseFloat(getComputedStyle(b).letterSpacing) || 0;
+      var gaps = b.textContent.length - 1;
+      if (gaps > 0) b.style.setProperty('--ls', (lsB + ((a.getBoundingClientRect().width - lsA) - (b.getBoundingClientRect().width - lsB)) / gaps) + 'px');
+    }
+    fit();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    window.addEventListener('resize', fit);
+  })();
+</script>
 
 <main id="main">
   <h1>Cookies &amp; Privacy</h1>

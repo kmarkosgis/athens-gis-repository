@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="stylesheet" href="style.css?v=8b961ae700">
+  <link rel="stylesheet" href="style.css?v=4dd99a593a">
   <meta charset="utf-8" />
   <title>Athens GIS Repository</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -115,6 +115,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js" crossorigin="anonymous" defer></script>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" defer></script>
+  <!-- Lets clicks reach polygons under the line/point canvases; must run before JS/map-init.js creates the map. -->
+  <script src="JS/canvas-pane-events.js?v=572d625d61" defer></script>
 <!-- Use local copy of leaflet-easyprint (keeps behavior consistent across hosts) -->
   <script src="JS/leaflet-easyprint.js?v=88c0ec6df0" defer></script>
 
@@ -153,32 +155,40 @@
 <body>
 
 <!-- Keyboard shortcut past the header, zoom and basemap controls straight to the layer list
-     (desktop; on phones the list sits behind #menuBtn). Hidden until focused. -->
+     (desktop; on phones the list sits behind the LAYERS button, #menuBtn). Hidden until focused. -->
 <a class="skip-link" href="#layerControl">Skip to layers</a>
 
-<button id="menuBtn" title="Show Layers" aria-label="Show layers" aria-controls="layerControl" aria-expanded="false" style="display:none;">
-  <span id="menuIcon" style="transition: all 0.5s;" aria-hidden="true">☰</span>
+<!-- Phones: the LAYERS button on the map, bottom left (BASEMAPS has the right). Its word names it. -->
+<button id="menuBtn" type="button" title="Show the layer list" aria-controls="layerControl" aria-expanded="false" style="display:none;">
+  <span id="menuIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></svg></span><span class="menu-btn-label">LAYERS</span>
 </button>
 
 <header>
   <h1 class="site-title">Athens GIS Repository</h1>
-  <a href="3d-viewer.html" target="_blank" rel="noopener" id="viewer-switch-btn" class="header-switch-btn" title="Open the 3D Viewer"><span class="hsb-full">3D Viewer</span><span class="hsb-short">3D</span></a>
-  <a href="https://www.linkedin.com/company/athens-gis-repo/" id="linkedin-btn" title="LinkedIn Page">
-    <img src="images/linkedin_icon.png" alt="LinkedIn">
-  </a>
+  <!-- The site's other pages (light buttons, as on the About page) and the LinkedIn icon, top right.
+       The current page is never listed. The About href is rewritten off production (script after the footer). -->
+  <div class="header-actions">
+    <nav class="page-nav" aria-label="Site pages">
+      <a href="3d-viewer.html" target="_blank" rel="noopener" class="page-btn" title="Open the 3D Viewer"><span class="pb-l">3D Viewer</span><span class="pb-s">3D</span></a>
+      <a href="https://athensgis.gr/about" target="_blank" rel="noopener" id="header-about-btn" class="page-btn" title="About Athens GIS">About</a>
+    </nav>
+    <a href="https://www.linkedin.com/company/athens-gis-repo/" id="linkedin-btn" title="LinkedIn Page">
+      <img src="images/linkedin_icon.png" alt="LinkedIn">
+    </a>
+  </div>
 </header>
 
 <div id="custom-zoom-controls">
   <button id="zoom-in" title="Zoom In" aria-label="Zoom in"><strong aria-hidden="true">+</strong></button>
-  <button id="zoom-out" title="Zoom Out" aria-label="Zoom out"><strong aria-hidden="true">-</strong></button>
+  <button id="zoom-out" title="Zoom Out" aria-label="Zoom out"><strong aria-hidden="true">−</strong></button>
 </div>
 
 <!-- Custom Basemap Switcher Button -->
 <div id="custom-basemap-switcher">
   <button id="basemap-btn" title="Change Basemap" aria-haspopup="true" aria-expanded="false" aria-controls="basemap-dropdown">
     <span id="basemap-label">BASEMAPS</span>
-    <!-- A small note on the closed button: the playful "Vice City style" basemap is in the list. Decoration only. -->
-    <span class="basemap-hot" aria-hidden="true">HOT</span>
+    <!-- A small ochre "NEW" note on the closed button: the playful "Vice City style" basemap is in the list. Decoration only. -->
+    <span class="basemap-hot" aria-hidden="true">NEW</span>
   </button>
   <div id="basemap-dropdown">
     <!-- Each option is a keyboard-focusable button (JS/map-init.js adds Enter/Space and the arrow keys). -->
@@ -353,13 +363,16 @@
   // the button at the local copy instead of jumping to the live site. Runs here
   // (after the footer, where the "About" link now lives) rather than right after
   // the header, so the element already exists when this script runs.
+  // The header's ABOUT button (#header-about-btn) gets the same treatment.
   (function () {
-    var aboutBtn = document.getElementById('about-btn');
-    if (aboutBtn && !isProductionSite) aboutBtn.setAttribute('href', 'about.html');
+    ['about-btn', 'header-about-btn'].forEach(function (id) {
+      var aboutBtn = document.getElementById(id);
+      if (aboutBtn && !isProductionSite) aboutBtn.setAttribute('href', 'about.html');
+    });
   })();
 </script>
 
-<!-- Welcome dialog: opens on every visit (JS/welcome.js); the info button reopens it. -->
+<!-- Welcome dialog: opens on every visit unless "Don't show this on future visits" is ticked (JS/welcome.js); the info button reopens it. -->
 <dialog id="welcomeModal" aria-labelledby="welcomeTitle" aria-describedby="welcomeLead">
   <div id="welcomeContent" tabindex="-1">
     <div class="welcome-band">
@@ -390,16 +403,18 @@
       </ul>
       <nav class="welcome-go" aria-label="More from the Athens GIS Repository">
         <a class="welcome-go-link is-new" href="3d-viewer.html" target="_blank" rel="noopener">
+          <svg class="welcome-go-art art-3d" viewBox="36 10 124 86" aria-hidden="true" focusable="false"><path class="art-arc" d="M58 66 A47 47 0 0 1 152 66"/><g class="art-sun"><circle cx="139" cy="33" r="7"/><path d="M139 21v-4M139 49v-4M127 33h-4M155 33h-4M130.5 24.5l-2.8-2.8M150.3 44.3l-2.8-2.8M130.5 41.5l-2.8 2.8M150.3 21.7l-2.8 2.8"/></g><g class="art-shadows"><rect x="64" y="84" width="14" height="7"/><rect x="84" y="84" width="16" height="10"/><rect x="106" y="84" width="12" height="6"/><rect x="126" y="84" width="8" height="4"/></g><g class="art-bldg"><path d="M64 50h14v34H64z M78 50l5-4v34l-5 4z M64 50l5-4h14l-5 4z"/><path d="M84 36h16v48H84z M100 36l5-4v48l-5 4z M84 36l5-4h16l-5 4z"/><path d="M106 58h12v26h-12z M118 58l4-3v26l-4 3z M106 58l4-3h12l-4 3z"/><path class="art-win" d="M88 42h3M94 42h3M88 50h3M94 50h3M88 58h3M94 58h3M67 56h3M72 56h3M67 64h3M72 64h3"/></g><g class="art-tree"><path d="M130 84v-7"/><circle cx="130" cy="73" r="6"/></g><path class="art-ground" d="M40 84h118"/></svg>
           <svg class="welcome-go-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2.8 20.5 7.5v9L12 21.2 3.5 16.5v-9L12 2.8Z"/><path d="M3.5 7.5 12 12l8.5-4.5"/><path d="M12 12v9.2"/></svg>
           <span class="welcome-go-title">3D Viewer <span class="welcome-go-badge">New</span></span>
           <svg class="welcome-go-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
-          <span class="welcome-go-desc">Buildings, trees and terrain in 3D, lit by the sun for any date and time, with Route shade for walks.</span>
+          <span class="welcome-go-desc">Athens in 3D, lit by the sun at any hour.</span>
         </a>
         <a class="welcome-go-link js-about-link" href="https://athensgis.gr/about" target="_blank" rel="noopener">
+          <svg class="welcome-go-art art-flow" viewBox="50 16 112 66" aria-hidden="true" focusable="false"><path class="art-link l1" d="M83 30 C92 30 92 46 100 46"/><path class="art-link l2" d="M83 70 C92 70 92 54 100 54"/><path class="art-link l3" d="M130 50 H140"/><path class="art-head" d="M97 43l4 3-4 3M97 51l4 3-4 3M137 47l4 3-4 3"/><rect class="art-node n1" x="55" y="22" width="28" height="16" rx="4"/><rect class="art-node n2" x="55" y="62" width="28" height="16" rx="4"/><path class="art-node-lines" d="M60 28h14M60 33h9M60 68h16M60 73h8"/><rect class="art-node n3" x="101" y="40" width="29" height="20" rx="5"/><path class="art-node-lines on3" d="M106 47h19M106 53h12"/><g class="art-node n4"><path d="M150 61c-4-5-6.5-8-6.5-11.5a6.5 6.5 0 0 1 13 0c0 3.5-2.5 6.5-6.5 11.5z"/><circle cx="150" cy="49.5" r="2.2"/></g></svg>
           <svg class="welcome-go-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5h.01"/></svg>
           <span class="welcome-go-title">About</span>
           <svg class="welcome-go-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
-          <span class="welcome-go-desc">What the repository contains, where the data comes from, and how to cite it.</span>
+          <span class="welcome-go-desc">What’s inside, the sources, how to cite.</span>
         </a>
       </nav>
       <div class="welcome-foot">
@@ -407,6 +422,8 @@
           By <strong>Konstantinos Markos</strong>, PhD Candidate, SRSGE, NTUA.<br>
           Licensed under Creative Commons Attribution 4.0 (CC BY 4.0). A work in progress: new data and features are added over time.
         </p>
+        <!-- Ticked, the welcome no longer opens by itself on later visits (JS/welcome.js, localStorage); the info button still opens it. -->
+        <label class="welcome-hide"><input type="checkbox" id="welcomeHideNext"> Don’t show this on future visits</label>
         <div class="welcome-actions">
           <button type="button" id="startTour">Take the tour</button>
           <button type="button" id="closeWelcome" data-welcome-close>Explore the map</button>
@@ -456,18 +473,18 @@
 
 <script src="JS/layer-filter.js?v=05a748368c" defer></script>
 <script src="JS/attribute-report.js?v=83a8e5c328" defer></script>
-<script src="JS/metadata-score.js?v=90b6b96d72" defer></script>
+<script src="JS/metadata-score.js?v=b109909c01" defer></script>
 <script src="JS/layer-list.js?v=df9d8c5f23" defer></script>
-<script src="JS/layer-control.js?v=ef9f0caf29" defer></script>
+<script src="JS/layer-control.js?v=f129d03316" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/7.0.0/fuse.min.js" crossorigin="anonymous" defer></script>
-<script src="JS/dataset-search.js?v=788931539f" defer></script>
+<script src="JS/dataset-search.js?v=c26dae8051" defer></script>
 <script src="JS/citation.js?v=1ec45db2b0" defer></script>
 <script src="JS/measure.js?v=a025be4453" defer></script>
 <script src="JS/attica-outline.js?v=a4f2003c8d" defer></script>
 <script src="JS/greece-outline.js?v=c5b60959ca" defer></script>
 <script src="JS/export.js?v=4cdb5ca584" defer></script>
-<script src="JS/ui.js?v=0b6e793e21" defer></script>
-<script src="JS/welcome.js?v=62a2bb1608" defer></script>
+<script src="JS/ui.js?v=d329569a92" defer></script>
+<script src="JS/welcome.js?v=ca0fb3c7db" defer></script>
 <script src="JS/tour.js?v=a3cf449fc2" defer></script>
 <script src="JS/announcement.js?v=c6083ba0a4" defer></script>
 <script src="JS/draw-order.js?v=eae00b43e9" defer></script>

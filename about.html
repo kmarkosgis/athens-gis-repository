@@ -43,1646 +43,563 @@
   }
   </script>
 
-  <style>
-    :root {
-      --bg: rgb(246, 247, 245);
-      --surface: #ffffff;
-      --ink: #1f2937;
-      --ink-soft: #4b5563;
-      --brand: rgb(55, 65, 81);
-      --brand-ink: rgb(246, 247, 245);
-      --link: #2c5f8a;
-      --link-hover: #1d4468;
-      --rule: rgba(55, 65, 81, 0.18);
-      --header-h: 48px;
-      /* Page title: --title-big at the top of the page, shrinks to --title-docked in the header */
-      --title-big: 44px;
-      --title-docked: 20px;
-      --title-h: calc(var(--title-big) * 1.2);
-      --title-pad: 28px;               /* space above and below the title inside its band */
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-
-    html {
-      -webkit-text-size-adjust: 100%;
-      text-size-adjust: 100%;
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      html { scroll-behavior: smooth; }
-    }
-
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: "Avenir Next", Avenir, "Helvetica Neue", "Segoe UI", Roboto, "Helvetica", Arial, sans-serif;
-      font-size: 16px;
-      line-height: 1.65;
-    }
-
-    a { color: var(--link); text-underline-offset: 2px; }
-    a:hover { color: var(--link-hover); }
-    a:focus-visible, button:focus-visible {
-      outline: 3px solid #4682b4;
-      outline-offset: 2px;
-      border-radius: 4px;
-    }
-
-    .skip-link {
-      position: absolute;
-      left: 12px;
-      top: -48px;
-      z-index: 3000;
-      padding: 8px 14px;
-      background: var(--surface);
-      color: var(--ink);
-      border-radius: 8px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-    }
-    .skip-link:focus { top: 8px; }
-
-    /* ── Header (same look as the map page) ─────────────────────────────── */
-    .site-header {
-      position: sticky;
-      top: 0;
-      z-index: 1000;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-height: var(--header-h);
-      padding: 4px 12px;
-      background: var(--brand);
-      color: var(--brand-ink);
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
-    }
-    .site-header .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-      color: inherit;
-      text-decoration: none;
-    }
-    .site-header .brand img { display: block; height: 40px; width: auto; }
-    .header-actions {
-      margin-left: auto;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .header-btn {
-      display: inline-flex;
-      align-items: center;
-      height: 28px;
-      padding: 0 20px;
-      border: 1px solid rgba(246, 247, 245, 0.7);
-      border-radius: 10px;
-      color: var(--brand-ink);
-      font-size: 16px;
-      font-weight: 500;
-      letter-spacing: 1.5px;
-      text-decoration: none;
-      text-transform: uppercase;
-      white-space: nowrap;
-      transition-duration: 0.2s;
-    }
-    .header-btn:hover {
-      background: rgba(246, 247, 245, 0.95);
-      color: #111827;
-    }
-    .header-linkedin img { display: block; height: 28px; width: auto; }
-
-    /* ── Page title: sits in the middle of a band between the header and the menu bar,
-       and docks into the header as the page scrolls ─────────────────────────────────
-       The band is a normal element in the page, in the same colour as the menu bar, and scrolls
-       away. The title is pulled up over the middle of it with a negative margin. Without JS that
-       is all there is. With JS (.js-title on <html>) the title becomes sticky at the header's
-       vertical centre: it scrolls up with the page, shrinks as it travels (the script sets its
-       scale), and once it reaches the header it stays there, centred. Its text is light, which
-       is right on the band and on the header alike. */
-    .title-band {
-      height: calc(var(--title-h) + 2 * var(--title-pad));
-      background: rgba(55, 65, 81, 0.85);
-      -webkit-backdrop-filter: blur(7px);
-      backdrop-filter: blur(7px);
-    }
-    .site-title {
-      height: var(--title-h);
-      margin: calc(-1 * (var(--title-h) + var(--title-pad))) 0 var(--title-pad);
-      text-align: center;
-      pointer-events: none;
-    }
-    .js-title .site-title {
-      position: sticky;
-      top: calc(var(--header-h) / 2 - var(--title-h) / 2);
-      z-index: 1001;
-    }
-    .site-title-inner {
-      display: block;
-      width: max-content;
-      margin: 0 auto;
-      color: var(--brand-ink);
-      font-size: var(--title-big);
-      font-weight: 400;
-      line-height: 1.2;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      white-space: nowrap;
-      transform-origin: 50% 50%;
-      will-change: transform;
-    }
-
-    /* ── Page layout ────────────────────────────────────────────────────── */
-    .page {
-      display: grid;
-      grid-template-columns: 220px minmax(0, 1fr);
-      gap: 48px;
-      max-width: 1040px;
-      margin: 0 auto;
-      padding: 28px 24px 64px;
-    }
-
-    .toc {
-      position: sticky;
-      top: calc(var(--header-h) + 24px);
-      align-self: start;
-      max-height: calc(100vh - var(--header-h) - 48px);
-      overflow-y: auto;
-      font-size: 14px;
-    }
-    .toc h2 {
-      margin: 0 0 10px;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: var(--ink-soft);
-    }
-    .toc ol { margin: 0; padding: 0; list-style: none; }
-    .toc li + li { margin-top: 2px; }
-    /* Menu groups: a main entry (Introduction, Repository structure, ...) with its sub-entries indented below it.
-       The main entries are the only ones shown in the bar at the top of the page (see the min-width block below). */
-    .toc .toc-group + .toc-group { margin-top: 12px; }
-    .toc .toc-parent { font-weight: 600; color: var(--ink); }
-    .toc .toc-sub { margin-top: 2px; }
-    .toc .toc-sub a { padding-left: 26px; font-size: 12.5px; }
-    /* The group whose sub-entry is being read keeps its main entry marked too (set by the scroll-spy script). */
-    .toc .toc-parent.is-group-active { border-left-color: var(--brand); }
-    .toc a {
-      display: block;
-      padding: 4px 0 4px 12px;
-      border-left: 2px solid var(--rule);
-      color: var(--ink-soft);
-      text-decoration: none;
-      transition: color 0.15s, border-color 0.15s, background-color 0.15s;
-    }
-    .toc a:hover {
-      border-left-color: var(--brand);
-      color: var(--ink);
-    }
-    /* Section currently being read - set by the scroll-spy script at the end of the page */
-    .toc a[aria-current="location"] {
-      border-left-color: var(--brand);
-      background: rgba(55, 65, 81, 0.08);
-      color: var(--ink);
-      font-weight: 600;
-    }
-
-    /* ── Menu that starts as a horizontal row and moves into the left sidebar ────
-       On wide screens (with JS) the script lays the same menu links out in a single
-       row under the page title, and as the reader scrolls they glide into their
-       places in the sidebar. #nav-band is an invisible copy of that row: it only
-       reserves the space and tells the script where each link starts. Below 900px
-       there is no sidebar: the menu stays a bar of the four main entries (see the tablet / phone block). */
-    .nav-band { display: none; }
-    .nav-band span {
-      display: block;
-      flex: 0 0 auto;
-      padding: 0.2857em 1.3em;       /* em, so the row can be scaled to fit the screen (see measureNav); the script's barPad must match the sideways value */
-      white-space: nowrap;
-      visibility: hidden;             /* only marks where each real link starts */
-    }
-    @media (min-width: 901px) {
-      /* The row: a full-width bar in the header's colour, one line when the labels fit. */
-      .js-nav .nav-band {
-        display: flex;
-        flex-wrap: nowrap;
-        justify-content: center;               /* the links sit together in the middle of the bar, not across its full width */
-        align-items: center;
-        gap: 0;                                /* touching, so their hover highlights have no gaps between them */
-        margin-top: 0;                          /* meets the title band above it */
-        padding: 8px 14px;
-        border-top: 1px solid rgba(246, 247, 245, 0.14);
-        background: rgba(55, 65, 81, 0.6);    /* the header colour, slightly see-through (as on the map page) */
-        -webkit-backdrop-filter: blur(7px);
-        backdrop-filter: blur(7px);
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
-        font-size: 14px;
-        pointer-events: none;
-      }
-      /* Too narrow for one line: two centred lines instead. */
-      .js-nav .nav-band.is-wrapped { flex-wrap: wrap; justify-content: center; gap: 0; }
-      .js-nav .toc { z-index: 5; overflow: visible; }
-      .js-nav .toc.is-docked { overflow-y: auto; }
-      /* While the links travel, the script sets their colour, background, padding and scale directly. */
-      .js-nav .toc a { white-space: nowrap; will-change: transform; transform-origin: 0 0; }
-      .js-nav .toc:not(.is-docked) a { transition: none; }
-      /* In the bar at the top: a hovered link gets a lighter background on the dark bar. The background is
-         drawn by ::before, which the script stretches (--hx-t/r/b/l) to the full height of the bar and halfway
-         across the gap to each neighbour, so the highlight has no gaps between links. The text colour needs
-         !important because the script sets it inline while the link travels. */
-      .js-nav .toc:not(.is-docked) a { position: relative; }
-      .js-nav .toc:not(.is-docked) a::before {
-        content: "";
-        position: absolute;
-        z-index: -1;
-        top: calc(-1 * var(--hx-t, 0px));
-        right: calc(-1 * var(--hx-r, 0px));
-        bottom: calc(-1 * var(--hx-b, 0px));
-        left: calc(-1 * var(--hx-l, 0px));
-      }
-      /* Thin light dividers on the left and right edge of each main link: half the link's height, centred
-         vertically. They fade out as the link sets off (the script sets --sep). */
-      .js-nav .toc:not(.is-docked) .toc-parent::after {
-        content: "";
-        position: absolute;
-        top: 25%;
-        bottom: 25%;
-        left: 0;
-        right: 0;
-        border-left: 1px solid rgba(246, 247, 245, 0.45);
-        border-right: 1px solid rgba(246, 247, 245, 0.45);
-        opacity: var(--sep, 1);
-        pointer-events: none;
-      }
-      .js-nav .toc:not(.is-docked) a:hover::before { background: rgba(246, 247, 245, 0.75); box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);}
-      .js-nav .toc:not(.is-docked) a:hover { color: var(--ink) !important; }
-      /* The bar shows only the main entries. The sub-entries stay in the layout (so the main entries travel
-         to their final places) but are hidden, and fade in once the menu is docked in the sidebar. */
-      .js-nav .toc-sub { transition: opacity 0.2s; }
-      .js-nav .toc:not(.is-docked) .toc-sub { visibility: hidden; opacity: 0; }
-      /* The label widths in the bar are measured at normal weight, so keep that until docked. */
-      .js-nav .toc:not(.is-docked) .toc-parent { font-weight: 400; }
-      /* Docked in the sidebar: a hovered link lights up with a lighter (white) background. */
-      .js-nav .toc.is-docked a:not([aria-current="location"]):hover { background: var(--surface); }
-    }
-
-    main { min-width: 0; max-width: 720px; }
-
-    .hero { margin-bottom: 40px; }
-    .hero h1 {
-      scroll-margin-top: calc(var(--header-h) + 16px);   /* "Introduction" in the menu scrolls here */
-      margin: 0 0 16px;
-      font-size: 36px;
-      line-height: 1.2;
-      font-weight: 600;
-      letter-spacing: 0.5px;
-    }
-    .hero .lead {
-      margin: 0;
-      font-size: 19px;
-      line-height: 1.6;
-      color: var(--ink-soft);
-    }
-    .hero .meta {
-      margin: 20px 0 0;
-      padding: 0;
-      list-style: none;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .hero .meta li {
-      padding: 3px 12px;
-      border: 1px solid var(--rule);
-      border-radius: 999px;
-      background: var(--surface);
-      font-size: 13px;
-      letter-spacing: 0.3px;
-    }
-
-    section, h3[id] { scroll-margin-top: calc(var(--header-h) + 16px); }   /* h3[id]: sub-headings linked from elsewhere, e.g. #metadata-score from the map */
-    section + section {
-      margin-top: 44px;
-      padding-top: 36px;
-      border-top: 1px solid var(--rule);
-    }
-    h2 {
-      margin: 0 0 14px;
-      font-size: 22px;
-      line-height: 1.25;
-      font-weight: 600;
-      letter-spacing: 0.3px;
-    }
-    /* Category headings (Introduction, Repository structure, Sources and Citation, Contact): larger than the
-       section headings under them. Same spacing and rule as between two sections. */
-    .category-title {
-      scroll-margin-top: calc(var(--header-h) + 16px);
-      margin: 44px 0 24px;
-      padding-top: 36px;
-      border-top: 1px solid var(--rule);
-      font-size: 32px;
-      line-height: 1.2;
-      letter-spacing: 0.3px;
-    }
-    .hero + .category-title, section > .category-title { margin-top: 0; padding-top: 0; border-top: 0; }
-    section > .category-title { margin-bottom: 16px; }
-    h3 {
-      margin: 28px 0 8px;
-      font-size: 18px;
-      font-weight: 600;
-    }
-    p { margin: 0 0 16px; }
-    ul, ol { margin: 0 0 16px; padding-left: 22px; }
-    li { margin-bottom: 6px; }
-    strong { font-weight: 600; }
-
-    dl { margin: 0 0 16px; }
-    dt { margin-top: 14px; font-weight: 600; }
-    dd { margin: 2px 0 0; color: var(--ink); }
-
-    .callout {
-      margin: 20px 0;
-      padding: 14px 18px;
-      background: var(--surface);
-      border-left: 4px solid var(--brand);
-      border-radius: 0 10px 10px 0;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-    }
-    .callout p:last-child { margin-bottom: 0; }
-
-    /* "About me" LinkedIn button, in LinkedIn's brand blue */
-    .linkedin-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      margin-top: 4px;
-      padding: 9px 20px;
-      border-radius: 999px;
-      background: #0a66c2;
-      color: #ffffff;
-      font-size: 15px;
-      font-weight: 600;
-      text-decoration: none;
-      transition: background-color 0.2s;
-    }
-    .linkedin-btn:hover { background: #004182; color: #ffffff; }
-    .linkedin-btn:focus-visible { outline-color: #0a66c2; }
-    .linkedin-btn svg { display: block; width: 20px; height: 20px; }
-
-    /* ── Running text is justified ─────────────────────────────────────────────────
-       Paragraphs, the intro, list items and definitions in the main column. Not the table, the
-       layer lists, the chart, the labels or the citation line: short or narrow pieces of text
-       would only get ugly gaps. Hyphenation keeps the word spacing even on narrow screens. */
-    main .hero > p,
-    main section > p:not(.citation),
-    main section > ul > li,
-    main section > ol > li,
-    main section > dl > dd,
-    main .callout p {
-      text-align: justify;
-      -webkit-hyphens: auto;
-      hyphens: auto;
-    }
-    code { -webkit-hyphens: manual; hyphens: manual; }
-
-    /* ── Layers-per-category pie chart (built by the script at the end of the page) ── */
-    .layer-chart {
-      margin: 20px 0 28px;
-      padding: 18px 20px 14px;
-      background: var(--surface);
-      border: 1px solid var(--rule);
-      border-radius: 12px;
-    }
-    .layer-chart figcaption {
-      margin: 0 0 14px;
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: var(--ink-soft);
-    }
-    .chart-status { margin: 0; padding: 40px 0; text-align: center; color: var(--ink-soft); }
-    .chart-body {
-      display: grid;
-      grid-template-columns: minmax(190px, 270px) minmax(0, 1fr);
-      gap: 24px;
-      align-items: center;
-    }
-    .pie { display: block; width: 100%; height: auto; overflow: visible; }
-    .pie .slice {
-      stroke: var(--surface);
-      stroke-width: 2;
-      stroke-linejoin: round;
-      cursor: pointer;
-      transition: transform 0.2s ease, opacity 0.2s ease;
-    }
-    .pie .slice.is-active { transform: translate(var(--dx), var(--dy)); }
-    .pie.has-focus .slice:not(.is-active) { opacity: 0.4; }
-    .chart-legend { margin: 0; padding: 0; list-style: none; }
-    .chart-legend li { margin: 0; }
-    .legend-btn {
-      display: grid;
-      grid-template-columns: 14px minmax(0, 1fr) auto 42px;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      padding: 7px 10px;
-      border: 0;
-      border-radius: 8px;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      font-size: 14.5px;
-      line-height: 1.35;
-      text-align: left;
-      cursor: pointer;
-    }
-    .legend-btn:hover, .legend-btn.is-active { background: rgba(55, 65, 81, 0.08); }
-    .legend-btn[aria-pressed="true"] { font-weight: 600; background: rgba(55, 65, 81, 0.12); }
-    .legend-swatch { width: 14px; height: 14px; border-radius: 4px; }
-    .legend-count { font-variant-numeric: tabular-nums; font-weight: 600; }
-    .legend-pct { color: var(--ink-soft); font-variant-numeric: tabular-nums; text-align: right; font-size: 13px; }
-    .chart-detail {
-      margin-top: 14px;
-      padding-top: 14px;
-      border-top: 1px solid var(--rule);
-      font-size: 14.5px;
-    }
-    .chart-detail .detail-hint { margin: 0; color: var(--ink-soft); }
-    .chart-detail h3 { margin: 0 0 4px; font-size: 16px; }
-    .chart-detail .detail-note { margin: 0 0 10px; color: var(--ink-soft); font-size: 13.5px; }
-    .chart-detail h4 {
-      margin: 12px 0 6px;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: var(--ink-soft);
-    }
-    .layer-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-    .layer-chips li {
-      margin: 0;
-      padding: 2px 10px;
-      border: 1px solid var(--rule);
-      border-radius: 999px;
-      background: var(--bg);
-      font-size: 13px;
-      line-height: 1.5;
-    }
-    .chart-note { margin: 14px 0 0; font-size: 12.5px; color: var(--ink-soft); }
-    @media (max-width: 640px) {
-      .layer-chart { padding: 16px 14px 12px; }
-      .chart-body { grid-template-columns: 1fr; gap: 14px; }
-      .pie { max-width: 250px; margin: 0 auto; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .pie .slice { transition: none; }
-    }
-
-    .table-wrap {
-      margin: 8px 0 20px;
-      overflow-x: auto;
-      border: 1px solid var(--rule);
-      border-radius: 10px;
-      background: var(--surface);
-    }
-    table { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.5; }
-    caption { text-align: left; padding: 12px 14px 0; font-size: 13px; color: var(--ink-soft); }
-    th, td { padding: 12px 14px; text-align: left; vertical-align: top; }
-    thead th {
-      background: var(--brand);
-      color: var(--brand-ink);
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-    tbody tr + tr th, tbody tr + tr td { border-top: 1px solid var(--rule); }
-    tbody th { font-weight: 600; min-width: 150px; }
-    td:nth-child(2) { width: 56%; }
-    td:nth-child(3) { width: 22%; }
-    /* Numbered list of layers inside the "What you will find" cells. Each item holds the layer's name
-       and the date it was uploaded or last updated; the date sits in a column of its own on the right
-       (absolutely placed, so the list numbers stay and a long name just wraps in the space left). */
-    .layer-list { margin: 0; padding-left: 1.6em; }
-    .layer-list li { position: relative; margin: 0 0 2px; padding: 0 7em 0 2px; }
-    .layer-list li:last-child { margin-bottom: 0; }
-    .layer-date {
-      position: absolute;
-      top: 0;
-      right: 0;
-      color: var(--ink-soft);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-    /* Header cell: the column title on the left, the date column's title above the dates */
-    .th-split { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-    .th-date { max-width: 6.5em; text-align: right; line-height: 1.3; }
-
-    /* ── Metadata score (Data structure and metadata; built by the script at the end of the page) ──
-       The five classes each get a colour, but the class name is always written out next to it. */
-    :root {
-      --ms-bad: #b3261e;
-      --ms-poor: #d9822b;
-      --ms-fair: #c9a400;
-      --ms-good: #5b9e4d;
-      --ms-excellent: #1e7b3a;
-    }
-    [data-class="Bad"] { --ms-c: var(--ms-bad); }
-    [data-class="Poor"] { --ms-c: var(--ms-poor); }
-    [data-class="Fair"] { --ms-c: var(--ms-fair); }
-    [data-class="Good"] { --ms-c: var(--ms-good); }
-    [data-class="Excellent"] { --ms-c: var(--ms-excellent); }
-    .ms-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .ms-dot { flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--ms-c, #8D99A6); }
-    .ms-card {
-      margin: 20px 0 28px;
-      padding: 18px 20px 16px;
-      background: var(--surface);
-      border: 1px solid var(--rule);
-      border-radius: 12px;
-    }
-    .ms-card figcaption {
-      margin: 0 0 14px;
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: var(--ink-soft);
-    }
-    .ms-headline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-    .ms-big { font-size: 48px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .ms-of { color: var(--ink-soft); }
-    .ms-headline .ms-badge { margin-left: 6px; font-size: 18px; }
-    .ms-sub { margin: 8px 0 16px; font-size: 14.5px; color: var(--ink-soft); }
-    .ms-dist { margin: 0; padding: 0; list-style: none; }
-    .ms-dist li {
-      display: grid;
-      grid-template-columns: 104px minmax(0, 1fr) 30px;
-      align-items: center;
-      gap: 10px;
-      margin: 0 0 6px;
-      font-size: 14.5px;
-    }
-    .ms-bar { height: 10px; border-radius: 5px; background: rgba(55, 65, 81, 0.1); overflow: hidden; }
-    .ms-bar-fill { display: block; height: 100%; border-radius: 5px; background: var(--ms-c); }
-    .ms-count { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
-    .ms-scale {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
-      gap: 8px;
-      margin: 8px 0 20px;
-      padding: 0;
-      list-style: none;
-    }
-    .ms-scale li {
-      margin: 0;
-      padding: 8px 12px 9px;
-      background: var(--surface);
-      border: 1px solid var(--rule);
-      border-top: 4px solid var(--ms-c);
-      border-radius: 8px;
-      font-size: 14px;
-      line-height: 1.4;
-      text-align: left;
-    }
-    .ms-scale strong { display: block; }
-    .ms-scale span { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-    .ms-table td:nth-child(n) { width: auto; }
-    .ms-table .ms-num { font-variant-numeric: tabular-nums; }
-    /* Per-layer tables: a column per factor holding the points earned (renderCategories() in the script at the end
-       of the page). The headers run sideways to keep the columns narrow, and a cell is tinted by how much of the
-       factor's points were earned - the number is always written out, the tint only helps scanning. */
-    .ms-matrix tbody th { min-width: 120px; }
-    .ms-matrix thead th { vertical-align: bottom; padding-top: 8px; padding-bottom: 8px; }
-    .ms-matrix .ms-fh { padding-left: 4px; padding-right: 4px; text-align: center; text-transform: none; letter-spacing: 0; font-size: 12px; }
-    .ms-matrix .ms-fh > span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
-    /* the most the factor is worth: the number after its name, lighter */
-    .ms-matrix .ms-max { margin-inline-start: 5px; font-weight: 400; opacity: 0.75; }
-    .ms-matrix td.ms-pts { padding: 10px 4px; text-align: center; font-variant-numeric: tabular-nums; }
-    .ms-matrix td.ms-pts[data-credit="full"] { background: rgba(91, 158, 77, 0.16); }
-    .ms-matrix td.ms-pts[data-credit="part"] { background: rgba(201, 164, 0, 0.2); }
-    .ms-matrix td.ms-pts[data-credit="none"] { background: rgba(179, 38, 30, 0.14); }
-    .ms-matrix td.ms-pts[data-credit="na"] { color: var(--ink-soft); }
-    .ms-matrix td.ms-score { white-space: nowrap; }
-    .ms-matrix td.ms-score .ms-num { margin-right: 8px; }
-    .ms-cat {
-      margin: 8px 0;
-      background: var(--surface);
-      border: 1px solid var(--rule);
-      border-radius: 10px;
-      overflow: hidden;
-    }
-    .ms-cat summary {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 4px 14px;
-      padding: 10px 14px;
-      cursor: pointer;
-      list-style: none;
-    }
-    .ms-cat summary::-webkit-details-marker { display: none; }
-    .ms-cat summary::before {
-      content: "\25B8";
-      flex: none;
-      color: var(--ink-soft);
-      transition: transform 0.15s;
-    }
-    .ms-cat[open] summary::before { transform: rotate(90deg); }
-    .ms-cat summary:hover { background: rgba(55, 65, 81, 0.05); }
-    .ms-cat summary:focus-visible { outline: 3px solid #4682b4; outline-offset: -3px; border-radius: 10px; }
-    .ms-cat-name { flex: 1 1 200px; font-weight: 600; }
-    .ms-cat-meta { color: var(--ink-soft); font-size: 14px; font-variant-numeric: tabular-nums; }
-    .ms-cat .table-wrap { margin: 0; border: 0; border-top: 1px solid var(--rule); border-radius: 0; }
-    @media (prefers-reduced-motion: reduce) {
-      .ms-cat summary::before { transition: none; }
-    }
-    @media (max-width: 640px) {
-      .ms-card { padding: 16px 14px 12px; }
-      .ms-dist li { grid-template-columns: 92px minmax(0, 1fr) 28px; }
-    }
-    @media (max-width: 600px) {
-      /* The layer tables become cards here (see the table rules below); inside a category they need no extra frame. */
-      .ms-cat .table-wrap { padding: 8px 10px 2px; }
-      /* Each factor is a row inside the layer's card: its name on the left, the points on the right. */
-      .ms-matrix td.ms-pts { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 14px; text-align: right; }
-      .ms-matrix td.ms-pts::before { margin: 0; text-align: left; }
-    }
-
-    pre {
-      margin: 0 0 16px;
-      padding: 14px 16px;
-      overflow-x: auto;
-      background: var(--surface);
-      border: 1px solid var(--rule);
-      border-radius: 10px;
-      font-size: 13.5px;
-      line-height: 1.5;
-    }
-    code, pre { font-family: Consolas, "SFMono-Regular", Menlo, monospace; }
-    code { font-size: 0.92em; }
-    .citation {
-      margin: 0 0 16px;
-      padding: 14px 18px;
-      background: var(--surface);
-      border: 1px solid var(--rule);
-      border-radius: 10px;
-    }
-
-    .site-footer {
-      padding: 20px 16px;
-      background: var(--brand);
-      color: var(--brand-ink);
-      text-align: center;
-      font-size: 13px;
-      letter-spacing: 0.5px;
-    }
-    .site-footer a { color: inherit; }
-    .site-footer .peekwell-badge { display: block; margin-top: 10px; line-height: 0; }
-
-    .hero h1:focus { outline: none; }
-
-    /* ── Back to top ────────────────────────────────────────────────────── */
-    .back-to-top {
-      position: fixed;
-      right: 20px;
-      bottom: 20px;
-      z-index: 1000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 44px;
-      height: 44px;
-      padding: 0;
-      border: 2px solid transparent;
-      border-radius: 50%;
-      background: var(--brand);
-      color: var(--brand-ink);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-      cursor: pointer;
-      opacity: 0;
-      visibility: hidden;
-      transform: translateY(8px);
-      transition: opacity 0.2s, transform 0.2s, visibility 0.2s, background-color 0.2s;
-    }
-    .back-to-top.is-visible {
-      opacity: 1;
-      visibility: visible;
-      transform: none;
-    }
-    .back-to-top:hover { background: #1f2937; }
-    .back-to-top svg { display: block; width: 20px; height: 20px; }
-    @media (prefers-reduced-motion: reduce) {
-      .back-to-top, .toc a, .toc::before { transition: none; }
-    }
-
-    /* ── Cookie consent ─────────────────────────────────────────────────────
-       Same box, text and behaviour as the map (markup + JS/cookies.js, one shared consent
-       record in localStorage); here it sits bottom left instead of under the map header. */
-    #cookie-consent-box {
-      position: fixed;
-      left: 20px;
-      bottom: 20px;
-      width: 460px;
-      max-width: calc(100vw - 28px);
-      z-index: 3001;
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 8px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.92);
-      -webkit-backdrop-filter: blur(7px);
-      backdrop-filter: blur(7px);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-      border: 1px solid rgba(171, 199, 222, 0.45);
-      font-size: 14px;
-      line-height: 1.4;
-      letter-spacing: 0.3px;
-      color: rgba(17, 24, 39, 1);
-    }
-    #cookie-consent-box[hidden] { display: none !important; }
-    #cookie-consent-text { margin: 0; }
-    #cookie-consent-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-    #cookie-accept-btn,
-    #cookie-reject-btn {
-      border-radius: 8px;
-      border: 1px solid rgba(171, 199, 222, 0.8);
-      background: white;
-      color: rgba(17, 24, 39, 1);
-      padding: 6px 12px;
-      font: inherit;
-      font-size: 13px;
-      letter-spacing: inherit;
-      cursor: pointer;
-      transition: border-color 0.2s, background-color 0.2s, color 0.2s;
-    }
-    #cookie-accept-btn:hover,
-    #cookie-reject-btn:hover { border-color: rgba(55, 65, 81, 0.85); }
-    #cookie-accept-btn {
-      background: rgba(55, 65, 81, 0.9);
-      color: white;
-      border-color: transparent;
-    }
-    #cookie-accept-btn:hover {
-      background: rgba(31, 41, 55, 0.95);
-      border-color: transparent;
-    }
-
-    /* ── Tablet / phone ─────────────────────────────────────────────────── */
-    @media (max-width: 900px) {
-      .page {
-        display: block;
-        padding: 24px 16px 48px;
-      }
-      /* Cookie box: larger, touch-sized text and buttons. Sits above the floating buttons
-         until the visitor chooses. */
-      #cookie-consent-box { left: 14px; gap: 10px; font-size: 16px; }
-      #cookie-accept-btn, #cookie-reject-btn { font-size: 16px; padding: 8px 16px; }
-      /* Menu: no sidebar here. The bar of the four main entries sits under the title at the top of the page
-         (the same look as the wide-screen bar before it docks) and, as the page scrolls, floats below the
-         header as a separate rounded bar (the script adds .is-floating). Sub-entries are not shown.
-         The bar's look is drawn by ::before, so switching to the floating look never changes the layout. */
-      .toc {
-        position: sticky;
-        top: calc(var(--header-h) + 10px);   /* leaves a gap under the header once it floats */
-        z-index: 900;
-        max-height: none;
-        margin: -24px -16px 28px;          /* meets the title band above, and runs edge to edge */
-        padding: 0;
-        overflow: visible;
-        font-size: 13px;
-      }
-      .toc::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        z-index: -1;
-        background: rgba(55, 65, 81, 0.85);
-        -webkit-backdrop-filter: blur(7px);
-        backdrop-filter: blur(7px);
-        border-top: 1px solid rgba(246, 247, 245, 0.14);
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
-        transition: left 0.2s, right 0.2s, border-radius 0.2s, box-shadow 0.2s;
-      }
-      /* Floating: the bar shrinks to the width of its links (the script measures them into --pill-l / --pill-r),
-         the dividers go, and the links get a small gap. Each link gives up a little padding to pay for the gap,
-         so the row is as wide as before and the page below does not move. */
-      .toc.is-floating::before {
-        left: var(--pill-l, 12px);
-        right: var(--pill-r, 12px);
-        border: 1px solid rgba(246, 247, 245, 0.18);
-        border-radius: 14px;
-        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
-      }
-      .toc.is-floating > ol { gap: 4px; }
-      .toc.is-floating .toc-parent { padding-left: calc(0.9em - 1.5px); padding-right: calc(0.9em - 1.5px); }
-      .toc.is-floating .toc-parent::after { display: none; }
-      .toc h2, .toc .toc-sub { display: none; }
-      .toc > ol { display: flex; justify-content: center; align-items: stretch; padding: 4px 12px; }
-      .toc > ol > li, .toc .toc-group + .toc-group { display: flex; margin: 0; }
-      .toc .toc-parent {
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 8px 0.9em;
-        border-left: 0;
-        border-radius: 10px;
-        color: var(--brand-ink);
-        font-weight: 400;
-        line-height: 1.3;
-        text-align: center;
-      }
-      /* thin light dividers on the left and right edge of each entry, as in the wide-screen bar */
-      .toc .toc-parent::after {
-        content: "";
-        position: absolute;
-        top: 25%;
-        bottom: 25%;
-        left: 0;
-        right: 0;
-        border-left: 1px solid rgba(246, 247, 245, 0.45);
-        border-right: 1px solid rgba(246, 247, 245, 0.45);
-        pointer-events: none;
-      }
-      .toc .toc-parent.is-group-active, .toc .toc-parent[aria-current="location"] {
-        background: rgba(246, 247, 245, 0.2);
-        color: var(--brand-ink);
-        font-weight: 400;
-      }
-      .toc .toc-parent:hover { background: rgba(246, 247, 245, 0.75); color: var(--ink); }
-      /* Anchors scroll to below the header and the floating bar */
-      :root { --bar-h: 52px; }          /* floating bar plus the gap above it */
-      section, h3[id], .category-title, .hero h1 { scroll-margin-top: calc(var(--header-h) + var(--bar-h) + 16px); }
-      /* "Open map" leaves the header and floats at the bottom right; "back to top" moves up above it */
-      .header-btn {
-        position: fixed;
-        right: 20px;
-        bottom: 20px;
-        z-index: 1000;
-        height: 44px;
-        padding: 0 22px;
-        border-color: transparent;
-        background: var(--brand);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-        font-size: 14px;
-      }
-      .header-btn:hover { background: #1f2937; color: var(--brand-ink); }
-      .back-to-top { bottom: 76px; }
-      .hero h1 { font-size: 28px; }
-      .hero .lead { font-size: 17px; }
-      h2 { font-size: 20px; }
-      .category-title { font-size: 26px; }
-      :root { --title-big: 32px; --title-docked: 15px; --title-pad: 22px; }
-    }
-    @media (max-width: 600px) {
-      /* Narrow phones: smaller menu labels, which may wrap onto two lines, so all four entries fit */
-      .toc { font-size: 12px; }
-      .toc .toc-parent { padding: 6px 0.5em; }
-      .toc > ol { padding: 4px 8px; }
-      .toc.is-floating .toc-parent { padding-left: calc(0.5em - 1.5px); padding-right: calc(0.5em - 1.5px); }
-      :root { --bar-h: 62px; }
-      /* Stack the category table as cards: a 3-column table is unreadable at phone width */
-      .table-wrap { overflow: visible; border: 0; background: none; }
-      table, tbody, tr, th, td { display: block; }
-      caption { display: block; padding: 0 0 10px; }
-      thead { position: absolute; left: -9999px; }
-      tbody tr {
-        margin-bottom: 12px;
-        overflow: hidden;
-        background: var(--surface);
-        border: 1px solid var(--rule);
-        border-radius: 10px;
-      }
-      tbody tr + tr th, tbody tr + tr td { border-top: 0; }
-      tbody th { min-width: 0; padding: 10px 14px; background: var(--brand); color: var(--brand-ink); }
-      td { padding: 10px 14px; }
-      td + td { padding-top: 0; }
-      td:nth-child(2), td:nth-child(3) { width: auto; }
-      td::before {
-        content: attr(data-label);
-        display: block;
-        margin-bottom: 2px;
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 1px;
-        text-transform: uppercase;
-        color: var(--ink-soft);
-      }
-    }
-    @media (max-width: 520px) {
-      .site-header { gap: 8px; padding: 4px 10px; }
-      .site-header .brand { gap: 8px; }
-      .site-header .brand img { height: 30px; }
-      .header-actions { gap: 8px; }
-      .header-btn { right: 14px; bottom: 14px; }
-      .back-to-top { right: 14px; bottom: 70px; }
-      :root { --title-big: clamp(18px, 6.6vw, 26px); --title-docked: 12px; --title-pad: 16px; }
-      #cookie-consent-box { bottom: 14px; }
-    }
-    @media (max-width: 360px) {
-      /* keep the docked title clear of the logo on the smallest phones */
-      :root { --title-docked: 10.5px; }
-    }
-
-    @media print {
-      .site-header, .toc, .skip-link, .back-to-top, .nav-band, #cookie-consent-box { display: none !important; }
-      .title-band { display: none; }
-      .site-title { position: static !important; margin: 0 0 12px; }
-      .site-title-inner { transform: none !important; color: var(--ink); }
-      body { background: #fff; }
-      .page { display: block; padding: 0; }
-      section + section { break-inside: avoid-page; }
-    }
-  </style>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="about.css?v=ef73b46936">
 </head>
 <body>
-
-<a class="skip-link" href="#main">Skip to content</a>
-
-<header class="site-header">
-  <a class="brand" href="./" target="_blank" rel="noopener" title="Back to the map">
-    <img src="images/63.png" alt="Athens GIS Repository logo">
-  </a>
-  <div class="header-actions">
-    <a class="header-btn" href="./" target="_blank" rel="noopener" title="Open the interactive map">Open map</a>
-    <a class="header-linkedin" href="https://www.linkedin.com/company/athens-gis-repo/" title="LinkedIn Page" target="_blank" rel="noopener">
-      <img src="images/linkedin_icon.png" alt="LinkedIn">
-    </a>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar" id="bar">
+  <a class="brand" href="#top"><span class="wordmark"><span class="wm-1">Athens GIS Repository</span><span class="wm-2">Open Access Geospatial Data</span></span><span class="sep"></span><span class="page">About</span></a>
+  <nav class="sections" aria-label="On this page">
+    <div class="sec"><a href="#introduction" data-sec="introduction">Introduction <svg viewBox="0 0 10 10"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+      <div class="drop"><a href="#what-it-is">What it is</a><a href="#about-me">About me</a><a href="#story">The story</a></div></div>
+    <div class="sec"><a href="#repository-structure" data-sec="repository-structure">Repository structure <svg viewBox="0 0 10 10"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+      <div class="drop"><a href="#how-its-built">How it’s built</a><a href="#whats-inside">What’s inside</a><a href="#using-the-map">Using the map</a><a href="#search-and-athena">Search and Athena</a><a href="#data-and-documentation">Data structure and metadata</a></div></div>
+    <div class="sec"><a href="#sources-and-citation" data-sec="sources-and-citation">Sources and citation <svg viewBox="0 0 10 10"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+      <div class="drop"><a href="#sources">Sources and acknowledgments</a><a href="#licence-and-citation">License and citation</a><a href="#limitations">Accuracy and limitations</a></div></div>
+    <div class="sec"><a href="#viewer-3d" data-sec="viewer-3d">3D Viewer <svg viewBox="0 0 10 10"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+      <div class="drop"><a href="#viewer-3d-basics">What the 3D viewer shows</a><a href="#v3-maplibre">Built on MapLibre</a><a href="#v3-data">Data and sources</a><a href="#v3-sun">Sun calculation</a><a href="#v3-shade">Shade calculation</a><a href="#route-shade">Route shade</a></div></div>
+    <div class="sec"><a href="#contact" data-sec="contact">Contact</a></div>
+  </nav>
+  <button class="sec-btn" id="secBtn" type="button" aria-expanded="false" aria-controls="secSheet" aria-label="Sections"><svg class="ham" viewBox="0 0 14 12" aria-hidden="true"><path d="M1 2h12M1 6h12M1 10h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="sl">Sections</span> <svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+  <div class="actions">
+    <a class="btn" href="./" target="_blank" rel="noopener" title="Open the repository (the main map) in a new tab"><span class="l">Repository</span><span class="s">Repository</span></a>
+    <a class="btn" href="3d-viewer.html" target="_blank" rel="noopener" title="Open the 3D Viewer in a new tab"><span class="l">3D Viewer</span><span class="s">3D</span></a>
+    <a class="li" href="https://www.linkedin.com/company/athens-gis-repo/" target="_blank" rel="noopener" title="LinkedIn"><img src="images/linkedin_icon.png" alt="LinkedIn"></a>
   </div>
 </header>
+<nav class="sec-sheet" id="secSheet" aria-label="Sections of this page" hidden></nav>
+<main id="main">
 
-<div class="title-band" id="title-band"></div>
-<div class="site-title" id="site-title" aria-hidden="true">
-  <span class="site-title-inner" id="site-title-inner">Athens GIS Repository</span>
-</div>
-<nav class="nav-band" id="nav-band" aria-hidden="true"></nav>
-
-<div class="page">
-
-  <nav class="toc" aria-label="On this page">
-    <h2>On this page</h2>
-    <ol>
-      <li class="toc-group">
-        <a class="toc-parent" href="#introduction">Introduction</a>
-        <ol class="toc-sub">
-          <li><a href="#what-it-is">What it is</a></li>
-          <li><a href="#about-me">About me</a></li>
-          <li><a href="#story">The story</a></li>
-        </ol>
-      </li>
-      <li class="toc-group">
-        <a class="toc-parent" href="#repository-structure">Repository structure</a>
-        <ol class="toc-sub">
-          <li><a href="#how-its-built">How it&rsquo;s built</a></li>
-          <li><a href="#whats-inside">What&rsquo;s inside</a></li>
-          <li><a href="#using-the-map">Using the map</a></li>
-          <li><a href="#search-and-athena">Search and Athena</a></li>
-          <li><a href="#data-and-documentation">Data structure and metadata</a></li>
-        </ol>
-      </li>
-      <li class="toc-group">
-        <a class="toc-parent" href="#sources-and-citation">Sources and Citation</a>
-        <ol class="toc-sub">
-          <li><a href="#sources">Sources and acknowledgments</a></li>
-          <li><a href="#licence-and-citation">License and citation</a></li>
-          <li><a href="#limitations">Accuracy and limitations</a></li>
-        </ol>
-      </li>
-      <li class="toc-group">
-        <a class="toc-parent" href="#viewer-3d">3D Viewer</a>
-        <ol class="toc-sub">
-          <li><a href="#viewer-3d-basics">What the 3D viewer shows</a></li>
-          <li><a href="#route-shade">Route shade</a></li>
-        </ol>
-      </li>
-      <li class="toc-group">
-        <a class="toc-parent" href="#contact">Contact</a>
-      </li>
-    </ol>
-  </nav>
-
-  <main id="main">
-
-    <div class="hero">
-      <h1 id="top" tabindex="-1">About the Athens GIS Repository</h1>
-      <p class="lead">
-        An open-access web map and geospatial data platform for Athens and the wider region of Greece.
-        Explore administrative boundaries, transportation networks, points of interest, environment, natural hazards,
-        land cover, cadastral parcels, and population statistics together in one interactive map.
-        Every layer is documented, viewable in the browser, and <strong>free to download</strong>.
-      </p>
-      <ul class="meta" aria-label="Key facts">
-        <li>Open data &middot; CC BY 4.0</li>
-        <li><span data-stat="total">81</span> layers in <span data-stat="categories">8</span> categories</li>
-        <li>Athens &amp; Attica, with selected nationwide layers</li>
-        <li>Work in progress</li>
-      </ul>
+<!-- ================= HOME ================= -->
+<section class="hero-track" id="top">
+  <div class="hero-sticky">
+    <div class="hero-media" id="heroMedia"><img src="images/about/acropolis-dusk.webp" alt="Athens at dusk seen from Lycabettus, the Acropolis lit in the middle and the Saronic Gulf behind"></div>
+    <div class="hero-copy" id="heroCopy">
+      <h1>Athens GIS Repository</h1>
+      <p class="tagline">Open Access Geospatial Data</p>
+      <p class="lead">Public data on Athens, Attica and Greece, gathered on one map. Documented, viewable in the browser, and free to download.</p>
     </div>
+    <div class="cue" id="cue">Scroll<i></i></div>
+    <div class="credit">Photo: Stymphal, CC BY-SA 4.0, Wikimedia Commons</div>
+  </div>
+</section>
 
-    <h2 class="category-title" id="introduction" tabindex="-1">Introduction</h2>
+<section class="statement">
+  <p class="big" id="words">A great deal of open data describes Athens. It is spread across ministries, agencies, transport operators and community maps, each in its own format. Here it is gathered, described and <em>placed on one map.</em></p>
+</section>
 
-    <section id="what-it-is" aria-labelledby="what-it-is-h">
-      <h2 id="what-it-is-h">What it is</h2>
-      <p>
-        The Athens GIS Repository is a lightweight, browser-based GIS for the Athens Metropolitan Area, the Attica region,
-        and Greece. Nothing needs to be installed, and no account is required: open the map, switch on the layers you want,
-        inspect their attributes, and download the underlying data for use in your own GIS software, spreadsheet, or
-        analysis scripts.
-      </p>
-      <p>
-        The repository is published under a Creative Commons Attribution 4.0 license and archived on Zenodo with a
-        permanent DOI so that it can be cited. It is a work in progress: layers and features are added over time, so it is
-        worth checking back.
-      </p>
-    </section>
-
-    <section id="about-me" aria-labelledby="about-me-h">
-      <h2 id="about-me-h">About me</h2>
-      <p>
-        I&rsquo;m Konstantinos Markos, founder of the Athens GIS Repository, and a PhD student in Transportation Engineering at the School of Rural, Surveying and Geoinformatics Engineering (SRSGE) of the National Technical University of Athens (NTUA). I hold a bachelor’s and master’s degree in Civil Engineering from the National Technical University of Athens (NTUA) and a master’s degree in Climate Crisis and ICT from Uni. Pi.
-      </p>
-      <a class="linkedin-btn" href="https://www.linkedin.com/in/konstantinos-markos/" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>
-        <span>Connect on LinkedIn</span>
-      </a>
-    </section>
-
-    <section id="story" aria-labelledby="story-h">
-      <h2 id="story-h">The story behind Athens GIS Repository</h2>
-      <p>
-        A great deal of open access data describes Athens and the wider region of Greece. Still, it is spread across many
-        different bodies &mdash; ministries, regional and municipal authorities, transport operators, European agencies and
-        community mapping projects &mdash; each publishing in its own place, format and level of detail. Anyone who wanted to
-        look at the city as a whole first had to find the right sources, download them one by one, and clean and convert them
-        before drawing a single useful map. The Athens GIS Repository was created to make that first, repetitive step
-        easier for users. These are the main reasons behind it:
-      </p>
-      <ul>
-        <li><strong>One place instead of many.</strong> A useful selection of that scattered data &mdash; boundaries, transport,
-          points of interest, environment, energy, natural hazards, land cover, cadastral parcels, population &mdash; brought
-          together so the layers can be viewed side by side on a single map.</li>
-        <li><strong>Data that is ready to use.</strong> Every layer is web-ready and described consistently, with its source,
-          coverage area, date, and contributors, so users can quickly understand what they are looking at and download it in
-          an open format (GeoJSON or GeoTIFF for rasters).</li>
-        <li><strong>Open and citable.</strong> The data is published under a Creative Commons Attribution 4.0 license and
-          archived on Zenodo with a DOI. Sources are credited, so you can reuse, build on, and properly cite it in research,
-          teaching, and professional work.</li>
-        <li><strong>Nothing to install.</strong> It runs in the browser, with no account and no GIS software, so students,
-          researchers, planners, journalists, developers, and curious residents can all explore the city easily &mdash; and
-          anyone who wants to go further can download the data and continue in their own tools.</li>
-        <li><strong>Easy to find what you need.</strong> A search box and the Athena assistant help users find datasets by what
-          they are looking for, not only by knowing in advance where the data lives.</li>
-        <li><strong>Built to keep growing.</strong> It is a work in progress, designed so that new layers and features can be
-          added over time, and shaped by the questions and suggestions of the people who use it.</li>
-      </ul>
-      <p>
-        In short, the repository aims to be a dependable starting point for any study, project, or story about Athens: the data
-        already gathered, described, and free to use.
-      </p>
-    </section>
-
-    <h2 class="category-title" id="repository-structure" tabindex="-1">Repository structure</h2>
-
-    <section id="how-its-built" aria-labelledby="how-its-built-h">
-      <h2 id="how-its-built-h">How it&rsquo;s built</h2>
-      <p>
-        The site is a static web application: HTML, CSS, and JavaScript with no server-side database. The map is built on
-        Leaflet; vector tiles are read directly in the browser with PMTiles, and GeoTIFF layers are rendered on demand. Spatial
-        calculations such as distance measurement use Turf.js. The web pages are hosted on GitHub, the datasets are served from
-        Cloudflare R2 storage, and the Athena assistant runs as a Cloudflare Worker that only accepts requests from this website
-        and limits how often it can be called.
-      </p>
-      <p>
-        The project&rsquo;s structure &mdash; the page, its styles and scripts, the dataset files and the layer descriptions &mdash; is
-        kept deliberately simple so that new layers can be added by dropping in a data file and a short description.
-      </p>
-    </section>
-
-    <section id="whats-inside" aria-labelledby="whats-inside-h">
-      <h2 id="whats-inside-h">What&rsquo;s inside</h2>
-      <p>
-        The layers group into <span data-stat="categories-word">eight</span> categories, each divided into subcategories. Most layers cover the
-        Athens Metropolitan Area or the Attica region. The layers for regions of Greece, the national highway network, and the
-        national railway network cover the whole country.
-      </p>
-      <p>
-        The chart below shows how the <span data-stat="total">81</span> layers are spread across those categories. It is
-        read from the map&rsquo;s own layer list every time this page loads, so it always matches what is on the map.
-        Select a slice, or a category in the key, to see the layers it contains.
-      </p>
-
-      <figure class="layer-chart" id="layer-chart" aria-labelledby="layer-chart-title">
-        <figcaption id="layer-chart-title">Layers per category</figcaption>
-        <p class="chart-status" id="layer-chart-status" role="status">Loading chart&hellip;</p>
-        <div class="chart-body" id="layer-chart-body" hidden>
-          <svg class="pie" id="layer-pie" viewBox="-110 -110 220 220" aria-hidden="true" focusable="false"></svg>
-          <ul class="chart-legend" id="layer-legend" aria-label="Layers per category"></ul>
-        </div>
-        <div class="chart-detail" id="layer-detail" aria-live="polite" hidden></div>
-        <p class="chart-note" id="layer-chart-note" hidden></p>
-      </figure>
-
-      <div class="table-wrap">
-        <table>
-          
-          <thead>
-            <tr>
-              <th scope="col">Category</th>
-              <th scope="col"><div class="th-split"><span>What you will find</span><span class="th-date">Uploaded</span></div></th>
-              <th scope="col">Main sources</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Administrative Boundaries</th>
-              <td data-label="What you will find (uploaded / updated)">
-                <ol class="layer-list">
-                  <li><span class="layer-name">Regions of Greece</span><time class="layer-date" datetime="2025-12-19">19 Dec 2025</time></li>
-                  <li><span class="layer-name">Center Sector</span><time class="layer-date" datetime="2025-08-20">20 Aug 2025</time></li>
-                  <li><span class="layer-name">North Sector</span><time class="layer-date" datetime="2025-08-20">20 Aug 2025</time></li>
-                  <li><span class="layer-name">South Sector</span><time class="layer-date" datetime="2025-08-20">20 Aug 2025</time></li>
-                  <li><span class="layer-name">West Sector</span><time class="layer-date" datetime="2025-08-20">20 Aug 2025</time></li>
-                  <li><span class="layer-name">East Attica</span><time class="layer-date" datetime="2025-08-20">20 Aug 2025</time></li>
-                  <li><span class="layer-name">Islands of Attica</span><time class="layer-date" datetime="2025-08-20">20 Aug 2025</time></li>
-                  <li><span class="layer-name">Piraeus</span><time class="layer-date" datetime="2025-08-20">20 Aug 2025</time></li>
-                  <li><span class="layer-name">West Attica</span><time class="layer-date" datetime="2025-08-20">20 Aug 2025</time></li>
-                  <li><span class="layer-name">Municipal Communities of Athens</span><time class="layer-date" datetime="2025-12-05">5 Dec 2025</time></li>
-                </ol>
-              </td>
-              <td data-label="Main sources">gov.gr, Region of Attica, City of Athens</td>
-            </tr>
-            <tr>
-              <th scope="row">Transportation Systems</th>
-              <td data-label="What you will find (uploaded / updated)">
-                <ol class="layer-list">
-                  <li><span class="layer-name">Avenues</span><time class="layer-date" datetime="2025-06-23">23 Jun 2025</time></li>
-                  <li><span class="layer-name">Highways (Greece)</span><time class="layer-date" datetime="2026-07-24">24 Jul 2026</time></li>
-                  <li><span class="layer-name">Street Network Central Sector</span><time class="layer-date" datetime="2026-06-15">15 Jun 2026</time></li>
-                  <li><span class="layer-name">Street Network North Sector</span><time class="layer-date" datetime="2026-06-15">15 Jun 2026</time></li>
-                  <li><span class="layer-name">Street Network South Sector</span><time class="layer-date" datetime="2026-06-15">15 Jun 2026</time></li>
-                  <li><span class="layer-name">Street Network West Sector</span><time class="layer-date" datetime="2026-06-15">15 Jun 2026</time></li>
-                  <li><span class="layer-name">Street Network Piraeus</span><time class="layer-date" datetime="2026-06-15">15 Jun 2026</time></li>
-                  <li><span class="layer-name">AI Traffic Cameras</span><time class="layer-date" datetime="2026-01-07">7 Jan 2026</time></li>
-                  <li><span class="layer-name">OASA Bus Lanes</span><time class="layer-date" datetime="2026-05-18">18 May 2026</time></li>
-                  <li><span class="layer-name">OASA Bus Routes</span><time class="layer-date" datetime="2026-07-14">14 Jul 2026</time></li>
-                  <li><span class="layer-name">OASA Bus Stops</span><time class="layer-date" datetime="2025-11-05">5 Nov 2025</time></li>
-                  <li><span class="layer-name">OASA TrolleyBus Routes</span><time class="layer-date" datetime="2026-10-20">20 Oct 2026</time></li>
-                  <li><span class="layer-name">OASA TrolleyBus Stops</span><time class="layer-date" datetime="2026-10-20">20 Oct 2026</time></li>
-                  <li><span class="layer-name">Toll Stations</span><time class="layer-date" datetime="2025-12-19">19 Dec 2025</time></li>
-                  <li><span class="layer-name">Traffic Accidents 2023-2025</span><time class="layer-date" datetime="2026-02-17">17 Feb 2026</time></li>
-                  <li><span class="layer-name">Traffic Lights</span><time class="layer-date" datetime="2025-12-15">15 Dec 2025</time></li>
-                  <li><span class="layer-name">Metro Stations of Lines 1, 2 and 3</span><time class="layer-date" datetime="2025-06-23">23 Jun 2025</time></li>
-                  <li><span class="layer-name">Metro Stations of Line 4</span><time class="layer-date" datetime="2025-08-27">27 Aug 2025</time></li>
-                  <li><span class="layer-name">Metro Lines 1, 2 and 3</span><time class="layer-date" datetime="2026-02-17">17 Feb 2026</time></li>
-                  <li><span class="layer-name">Extended Metro Lines network</span><time class="layer-date" datetime="2026-03-10">10 Mar 2026</time></li>
-                  <li><span class="layer-name">Metro Boarding Platforms of Line 1</span><time class="layer-date" datetime="2026-02-27">27 Feb 2026</time></li>
-                  <li><span class="layer-name">Railway Network (Greece)</span><time class="layer-date" datetime="2026-01-16">16 Jan 2026</time></li>
-                  <li><span class="layer-name">Suburban Railway Stations</span><time class="layer-date" datetime="2025-06-23">23 Jun 2025</time></li>
-                  <li><span class="layer-name">Tram Stations</span><time class="layer-date" datetime="2026-02-27">27 Feb 2026</time></li>
-                  <li><span class="layer-name">Tram Lines</span><time class="layer-date" datetime="2026-02-27">27 Feb 2026</time></li>
-                  <li><span class="layer-name">Tram Boarding Platforms</span><time class="layer-date" datetime="2025-02-27">27 Feb 2025</time></li>
-                </ol>
-              </td>
-              <td data-label="Main sources">OpenStreetMap, OASA, STASY, Elliniko Metro, Hellenic Train, Ministry of Digital Governance, Road Traffic Collision Map (gov.gr)</td>
-            </tr>
-            <tr>
-              <th scope="row">Points of Interest</th>
-              <td data-label="What you will find (uploaded / updated)">
-                <ol class="layer-list">
-                  <li><span class="layer-name">Banks</span><time class="layer-date" datetime="2025-10-01">1 Oct 2025</time></li>
-                  <li><span class="layer-name">Police Stations</span><time class="layer-date" datetime="2025-10-01">1 Oct 2025</time></li>
-                  <li><span class="layer-name">Charging Stations</span><time class="layer-date" datetime="2026-09-09">9 Sep 2026</time></li>
-                  <li><span class="layer-name">Food Shops</span><time class="layer-date" datetime="2026-07-08">8 Jul 2026</time></li>
-                  <li><span class="layer-name">Fuel Stations</span><time class="layer-date" datetime="2025-10-01">1 Oct 2025</time></li>
-                  <li><span class="layer-name">Supermarkets</span><time class="layer-date" datetime="2026-07-08">8 Jul 2026</time></li>
-                  <li><span class="layer-name">Schools</span><time class="layer-date" datetime="2026-02-17">17 Feb 2026</time></li>
-                  <li><span class="layer-name">Universities</span><time class="layer-date" datetime="2025-10-01">1 Oct 2025</time></li>
-                  <li><span class="layer-name">Cinemas</span><time class="layer-date" datetime="2025-03-04">4 Mar 2025</time></li>
-                  <li><span class="layer-name">Theaters</span><time class="layer-date" datetime="2025-03-04">4 Mar 2025</time></li>
-                  <li><span class="layer-name">Restaurants, Bars, and Cafe</span><time class="layer-date" datetime="2025-03-04">4 Mar 2025</time></li>
-                  <li><span class="layer-name">Hospitals</span><time class="layer-date" datetime="2025-10-01">1 Oct 2025</time></li>
-                  <li><span class="layer-name">Pharmacies</span><time class="layer-date" datetime="2025-10-01">1 Oct 2025</time></li>
-                </ol>
-              </td>
-              <td data-label="Main sources">OpenStreetMap, National School Network, Electro-mobility Market Infrastructure and Operators Register</td>
-            </tr>
-            <tr>
-              <th scope="row">Environment</th>
-              <td data-label="What you will find (uploaded / updated)">
-                <ol class="layer-list">
-                  <li><span class="layer-name">Soil Groups</span><time class="layer-date" datetime="2026-05-28">28 May 2026</time></li>
-                  <li><span class="layer-name">Rivers and Streams</span><time class="layer-date" datetime="2026-01-28">28 Jan 2026</time></li>
-                  <li><span class="layer-name">Natura 2000 sites</span><time class="layer-date" datetime="2025-09-16">16 Sep 2025</time></li>
-                  <li><span class="layer-name">Dominant Leaf Type</span><time class="layer-date" datetime="2026-10-14">14 Oct 2026</time></li>
-                  <li><span class="layer-name">Vegetation Index (Center Sector)</span><time class="layer-date" datetime="2025-08-20">20 Aug 2025</time></li>
-                  <li><span class="layer-name">Vegetation Index (North Sector)</span><time class="layer-date" datetime="2025-08-20">20 Aug 2025</time></li>
-                  <li><span class="layer-name">Vegetation Index (South Sector)</span><time class="layer-date" datetime="2025-08-20">20 Aug 2025</time></li>
-                  <li><span class="layer-name">Vegetation Index (West Sector)</span><time class="layer-date" datetime="2025-08-20">20 Aug 2025</time></li>
-                  <li><span class="layer-name">Vegetation Index (Piraeus)</span><time class="layer-date" datetime="2025-08-20">20 Aug 2025</time></li>
-                </ol>
-              </td>
-              <td data-label="Main sources">SoilGrids, Ministry of Environment and Energy, European Environment Agency, USGS</td>
-            </tr>
-            <tr>
-              <th scope="row">Natural Hazards</th>
-              <td data-label="What you will find (uploaded / updated)">
-                <ol class="layer-list">
-                  <li><span class="layer-name">Wildfires Attica 2015-2025</span><time class="layer-date" datetime="2025-09-22">22 Sep 2025</time></li>
-                  <li><span class="layer-name">Earthquakes Attica 2006-2026</span><time class="layer-date" datetime="2026-02-11">11 Feb 2026</time></li>
-                  <li><span class="layer-name">Seismic Hazard Zones</span><time class="layer-date" datetime="2026-02-11">11 Feb 2026</time></li>
-                  <li><span class="layer-name">Flood Risk Zones 50T</span><time class="layer-date" datetime="2026-04-02">2 Apr 2026</time></li>
-                  <li><span class="layer-name">Flood Risk Zones 100T</span><time class="layer-date" datetime="2026-04-02">2 Apr 2026</time></li>
-                  <li><span class="layer-name">Flood Risk Zones 1000T</span><time class="layer-date" datetime="2026-04-02">2 Apr 2026</time></li>
-                </ol>
-              </td>
-              <td data-label="Main sources">EFFIS, USGS, Greek Seismic Code (EAK), Ministry of Environment and Energy</td>
-            </tr>
-            <tr>
-              <th scope="row">Urban Planning and Land Cover</th>
-              <td data-label="What you will find (uploaded / updated)">
-                <ol class="layer-list">
-                  <li><span class="layer-name">KAEK Central Sector</span><time class="layer-date" datetime="2026-06-12">12 Jun 2026</time></li>
-                  <li><span class="layer-name">KAEK North Sector</span><time class="layer-date" datetime="2026-06-12">12 Jun 2026</time></li>
-                  <li><span class="layer-name">KAEK South Sector</span><time class="layer-date" datetime="2026-06-12">12 Jun 2026</time></li>
-                  <li><span class="layer-name">KAEK West Sector</span><time class="layer-date" datetime="2026-06-12">12 Jun 2026</time></li>
-                  <li><span class="layer-name">KAEK Piraeus</span><time class="layer-date" datetime="2026-06-12">12 Jun 2026</time></li>
-                  <li><span class="layer-name">Buildings height (2021)</span><time class="layer-date" datetime="2026-07-01">1 Jul 2026</time></li>
-                  <li><span class="layer-name">Land Cover and Land Use (2021)</span><time class="layer-date" datetime="2026-06-09">9 Jun 2026</time></li>
-                  <li><span class="layer-name">Land Cover and Land Use (2018)</span><time class="layer-date" datetime="2025-09-01">1 Sep 2025</time></li>
-                  <li><span class="layer-name">Municipality of Athens Urban Plan (2012)</span><time class="layer-date" datetime="2025-09-17">17 Sep 2025</time></li>
-                  <li><span class="layer-name">Street Trees (2021)</span><time class="layer-date" datetime="2026-10-14">14 Oct 2026</time></li>
-                  <li><span class="layer-name">Tree Cover Density (2024)</span><time class="layer-date" datetime="2026-08-31">31 Aug 2026</time></li>
-                  <li><span class="layer-name">Archaeological Sites</span><time class="layer-date" datetime="2026-05-25">25 May 2026</time></li>
-                  <li><span class="layer-name">Gardens</span><time class="layer-date" datetime="2025-03-23">23 Mar 2025</time></li>
-                  <li><span class="layer-name">Parks</span><time class="layer-date" datetime="2025-03-23">23 Mar 2025</time></li>
-                  <li><span class="layer-name">Playgrounds</span><time class="layer-date" datetime="2025-03-23">23 Mar 2025</time></li>
-                </ol>
-              </td>
-              <td data-label="Main sources">Hellenic Cadastre, Copernicus Land Monitoring Service, City of Athens, OpenStreetMap</td>
-            </tr>
-            <tr>
-              <th scope="row">Population and social conditions</th>
-              <td data-label="What you will find (uploaded / updated)">
-                <ol class="layer-list">
-                  <li><span class="layer-name">2021 Population Census</span><time class="layer-date" datetime="2025-08-20">20 Aug 2025</time></li>
-                  <li><span class="layer-name">2021 Population Census Density</span><time class="layer-date" datetime="2026-09-30">30 Sep 2026</time></li>
-                  <li><span class="layer-name">2011 Population Census</span><time class="layer-date" datetime="2025-09-01">1 Sep 2025</time></li>
-                  <li><span class="layer-name">2021 Employment Census</span><time class="layer-date" datetime="2026-10-29">29 Oct 2026</time></li>
-                  <li><span class="layer-name">2021 Employment Density</span><time class="layer-date" datetime="2026-10-29">29 Oct 2026</time></li>
-                  <li><span class="layer-name">2021 Unemployment Census</span><time class="layer-date" datetime="2026-10-29">29 Oct 2026</time></li>
-                  <li><span class="layer-name">2021 Economically inactive</span><time class="layer-date" datetime="2026-10-29">29 Oct 2026</time></li>
-                </ol>
-              </td>
-              <td data-label="Main sources">ELSTAT, Region of Attica, Eurostat</td>
-            </tr>
-            <tr>
-              <th scope="row">Energy</th>
-              <td data-label="What you will find (uploaded / updated)">
-                <ol class="layer-list">
-                  <li><span class="layer-name">Wind Farms</span><time class="layer-date" datetime="2025-09-11">11 Sep 2025</time></li>
-                </ol>
-              </td>
-              <td data-label="Main sources">Regulatory Authority for Energy (RAE)</td>
-            </tr>
-          </tbody>
-        </table>
+<!-- ================= THE CITY ================= -->
+<section class="city" id="the-city">
+  <div class="city-sticky">
+    <div id="cityMap" aria-hidden="true"></div>
+    <svg class="city-svg" id="citySvg" aria-hidden="true"><path class="gfill" id="greeceFill"/><path class="gline" id="greeceLine"/><path class="fillp" id="cityFill"/><path class="line" id="cityLine"/></svg>
+    <div class="city-shade"></div>
+    <div class="city-label" id="lblGreece">Greece</div>
+    <div class="city-label" id="lblAttica">Attica</div>
+    <div class="city-marker" id="cityMarker"><span class="pulse"></span><div class="pinm"></div><span class="lbl">Athens</span></div>
+    <div class="city-credit">Imagery: Esri, Maxar, Earthstar Geographics · Boundary: Athens GIS Repository (Regions of Greece)</div>
+  </div>
+  <div class="city-steps">
+    <div class="city-step"><div class="card-glass">
+      <h2>Athens and Attica</h2>
+      <p>Athens is the capital of Greece and its largest city. It lies in Attica, the peninsula in the south-east of the mainland that faces the Saronic Gulf and the islands of the Aegean.</p>
+    </div></div>
+    <div class="city-step"><div class="card-glass">
+      <h2>Attica</h2>
+      <p>Attica is one of Greece’s thirteen regions: eight regional units and 66 municipalities, from the mountains on the border with Boeotia to the islands of the Saronic Gulf and Kythira.</p>
+      <div class="figs">
+        <div class="fig"><b>3.81 M</b><span>residents in Attica</span></div>
+        <div class="fig"><b>36.4 %</b><span>of Greece’s population</span></div>
+        <div class="fig"><b>3,808 km²</b><span>area of the region</span></div>
       </div>
+      <p class="src-line">Population: ELSTAT, 2021 Population–Housing Census (3,814,064 of 10,482,487).</p>
+    </div></div>
+    <div class="city-step"><div class="card-glass">
+      <h2>Between mountains and sea</h2>
+      <p>The city fills a basin closed by Mount Parnitha, Penteli, Hymettus and Aigaleo and open to the sea at Piraeus. Over the twentieth century the built-up area grew almost without a break from the mountains to the coast.</p>
+    </div></div>
+    <div class="city-step"><div class="card-glass">
+      <h2>Athens</h2>
+      <p>Most of the repository’s layers cover the Athens Metropolitan Area or Attica as a whole: streets and transport, land use, hazards and population. Their data comes from ministries, agencies, operators and community maps, which is why it needed gathering in one place.</p>
+    </div></div>
+  </div>
+</section>
 
-      <p>
-        Two general-purpose terrain layers (elevation contours and a shaded-relief layer) are available alongside the categories to give the other layers a sense of topography.
-      </p>
-      <p>
-        Both vector layers (points, lines, and polygons) and raster layers are included. The catalog grows as new datasets are prepared.
-      </p>
-    </section>
+<!-- ================= 01 INTRODUCTION ================= -->
+<section class="wrap group" id="introduction">
+  <div class="group-title reveal"><h2>Introduction</h2></div>
 
-    <section id="using-the-map" aria-labelledby="using-the-map-h">
-      <h2 id="using-the-map-h">Using the map</h2>
-      <p>
-        The map opens centered on Athens. On a computer, the layer panel is on the left; on a phone or tablet, it opens
-        from the menu button at the top-left. These are the main things you can do.
-      </p>
-      <dl>
-        <dt>Switch layers on and off</dt>
-        <dd>Expand a category and subcategory in the layer panel and tick the layers you want. You can show as many as you like at once.</dd>
+  <div class="sub" id="what-it-is">
+    <div class="tiles reveal">
+      <div class="tile"><b data-stat="total">98</b><span>layers</span></div>
+      <div class="tile"><b data-stat="categories">9</b><span>categories</span></div>
+      <a class="tile tile-link" href="#licence-and-citation"><b>CC BY 4.0</b><span>open license · how to credit</span></a>
+      <a class="tile tile-link ochre" href="#licence-and-citation"><b>DOI</b><span class="doi">10.5281/zenodo.18727779</span><span>archived on Zenodo · how to cite</span></a>
+    </div>
+    <div class="reveal">
+      <h3>What it is</h3>
+      <p>A lightweight, browser-based GIS for the Athens Metropolitan Area, the Attica region and Greece. Nothing needs to be installed and no account is required: open the map, switch on the layers you want, inspect their attributes, and download the data for your own GIS software, spreadsheet or scripts.</p>
+      <p>It is published under CC BY 4.0 and archived on Zenodo with a permanent DOI so it can be cited. It is a work in progress: layers and features are added over time.</p>
+    </div>
+  </div>
 
-        <dt>Read a layer&rsquo;s description</dt>
-        <dd>As soon as you switch on a layer, a <em>Layer information</em> box shows its description, data source, coverage area, upload date, contributors, and keywords. With several layers active, the box has one tab for each.</dd>
+  <div class="sub reveal" id="about-me">
+    <h3>About me</h3>
+    <div class="me">
+      <p>I’m <b>Konstantinos Markos</b>, founder of the Athens GIS Repository and a PhD student in Transportation Engineering at the School of Rural, Surveying and Geoinformatics Engineering (SRSGE), National Technical University of Athens. I hold a bachelor’s and master’s in Civil Engineering from NTUA and a master’s in Climate Crisis and ICT from the University of Piraeus.</p>
+      <a class="lin" href="https://www.linkedin.com/in/konstantinos-markos/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45z"/></svg>Connect on LinkedIn</a>
+    </div>
+  </div>
 
-        <dt>Inspect features</dt>
-        <dd>Click a point, line, or polygon to see its attributes in the attributes box. A legend is shown for the active layers.</dd>
-
-        <dt>Adjust opacity and draw order</dt>
-        <dd>The toolbar lets you change how transparent each layer is and reorder the active layers, so that, for example, a land-cover layer can sit underneath a street network.</dd>
-
-        <dt>Filter selected layers</dt>
-        <dd>Some layers can be filtered by attribute. Currently, you can filter OASA bus routes by line and the wildfire layer by year.</dd>
-
-        <dt>Measure distances</dt>
-        <dd>The measure tool lets you click along a path on the map and reports the total length.</dd>
-
-        <dt>Zoom to your layers</dt>
-        <dd>One button fits the map to the extent of all the layers you have switched on.</dd>
-
-        <dt>Change the basemap</dt>
-        <dd>Choose between a light basemap, a dark basemap, OpenStreetMap, and satellite imagery. The current view scale is shown at the bottom of the screen.</dd>
-
-        <dt>Export a map image</dt>
-        <dd>The export button saves the current view as an A4 image, in landscape or portrait orientation, together with the legend and scale &mdash; convenient for reports and presentations.</dd>
-
-        <dt>Download data</dt>
-        <dd>Each layer has a <em>Download</em> button that produces a ZIP archive containing the dataset and its description file.</dd>
-
-        <dt>Cite the repository</dt>
-        <dd>The <em>Cite</em> button generates a ready-to-copy citation in APA, Chicago, MLA, ASA, IEEE, Vancouver, or BibTeX format.</dd>
-      </dl>
-    </section>
-
-    <section id="search-and-athena" aria-labelledby="search-and-athena-h">
-      <h2 id="search-and-athena-h">Search and Athena</h2>
-      <p>
-        The box at the bottom of the map has two modes, selected with the switch beside the text field.
-      </p>
-      <h3>Database search</h3>
-      <p>
-        In search mode, type a few letters to find datasets by name, description, or attribute values. Choosing a result
-        switches the layer on, highlights it in the layer panel and zooms the map to it. Because attribute values are
-        searchable too, a search for &ldquo;bakery&rdquo; can find the food-shops layer even though its name never mentions bakeries.
-      </p>
-      <h3>Athena, the assistant (beta)</h3>
-      <p>
-        In Athena mode, you can ask for what you want in plain language instead of hunting through the layer panel.
-        Athena can:
-      </p>
-      <ul>
-        <li><strong>load datasets</strong> &mdash; for example &ldquo;show me hospitals and pharmacies&rdquo; switches on both layers;</li>
-        <li><strong>close layers</strong> &mdash; for example &ldquo;close all layers&rdquo;, which applies only to layers that are currently open.</li>
-      </ul>
-      <div class="callout">
-        <p>
-          <strong>Beta feature.</strong> Athena is powered by a small open language model running on
-          Cloudflare Workers AI, so it can misunderstand a request or pick the wrong dataset. Check the layers it switches on,
-          and use the layer panel or database search whenever you need precision. Your message and a compact description of the
-          dataset catalogue are sent to the Athena service to produce a reply, so please do not type personal information into it.
-        </p>
+  <div class="sub" id="story">
+    <div class="reveal">
+      <h3>The story behind it</h3>
+      <p>Open data about Athens is published by many bodies, each in its own place, format and level of detail. Anyone who wanted to look at the city as a whole first had to find, download, clean and convert the sources one by one. The repository does that first step once, for everyone.</p>
+    </div>
+    <div class="scatter-track" id="scatterTrack">
+      <div class="scatter-sticky">
+        <svg class="scatter" id="scatter" viewBox="0 0 1200 620" role="img" aria-label="Eleven sources in different formats and coordinate systems, gathered into one map with one format and one description per layer"></svg>
+        <div class="scatter-cap"><span id="scatterCap"><b>Before:</b> eleven publishers, ten formats, three coordinate systems.</span><span>Scroll to gather them</span></div>
       </div>
-    </section>
+    </div>
+    <div class="story">
+      <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg></div><h4>One place instead of many</h4><p>Boundaries, transport, points of interest, environment, energy, hazards, land cover, parcels and population, viewable side by side.</p></div>
+      <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M5 12l5 5 9-10"/></svg></div><h4>Data that is ready to use</h4><p>Every layer web-ready and described the same way: source, coverage, date, contributors. GeoJSON, or GeoTIFF for rasters.</p></div>
+      <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M7 4h10v16l-5-4-5 4z"/></svg></div><h4>Open and citable</h4><p>CC BY 4.0, archived on Zenodo with a DOI, sources credited.</p></div>
+      <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="4" y="5" width="16" height="12" rx="2"/><path d="M9 20h6"/></svg></div><h4>Nothing to install</h4><p>Runs in the browser, with no account and no GIS software.</p></div>
+      <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></div><h4>Easy to find what you need</h4><p>Search and the Athena assistant find datasets by what you are looking for.</p></div>
+      <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M12 20V8M6 14l6-6 6 6"/></svg></div><h4>Built to keep growing</h4><p>New layers and features over time, shaped by the people who use it.</p></div>
+    </div>
+  </div>
+</section>
 
-    <section id="data-and-documentation" aria-labelledby="data-and-documentation-h">
-      <h2 id="data-and-documentation-h">Data structure and metadata</h2>
-      <p>
-        Every layer comes with a short description file. It states what the dataset represents, who produced it (the source),
-        which area it covers, when it was uploaded to the repository, who contributed to preparing it, and a few keywords.
-        The same text appears in the <em>Layer information</em> box on the map and is included in the ZIP archive you get when you
-        download the layer.
-      </p>
-      <h3>Formats</h3>
-      <ul>
-        <li><strong>Vector layers</strong> are provided as GeoJSON or JSON files.</li>
-        <li><strong>Raster layers</strong> &mdash; population density, building height and tree cover density &mdash; are provided as GeoTIFF files.</li>
-        <li><strong>Large layers</strong>, such as the street networks, cadastral parcels, and land cover, are also converted
-          to PMTiles vector tiles so they draw quickly in the browser. The download button always delivers the original
-          vector file, not the tiles.</li>
-      </ul>
-      <h3>Updates</h3>
-      <p>
-        The data files are stored separately from the web page. New layers
-        are added, and existing ones refreshed, from time to time; the upload date in each layer&rsquo;s description tells you
-        when it was last published to the repository. Several layers cover a fixed period &mdash; for example wildfires
-        2015&ndash;2025, earthquakes 2006&ndash;2026 and traffic accidents January 2023&ndash;May 2025 &mdash; and are not live feeds.
-      </p>
-      <h3 id="metadata-score">Metadata score</h3>
-      <p>
-        The metadata score shows how completely each layer is documented and made available, from 0 to 100. It is calculated
-        automatically, in your browser, every time this page loads: the page reads the same description files that appear in the
-        <em>Layer information</em> box, looks at how the layer is offered on the map, and checks both against the factors below,
-        so a score changes as soon as a description file is improved. The score measures documentation and access, not the
-        accuracy of the data itself. The map shows each layer&rsquo;s class in its <em>Layer information</em> box, and selecting
-        it brings you here.
-      </p>
+<!-- ================= 02 STRUCTURE ================= -->
+<section class="group" id="repository-structure">
+  <div class="wrap"><div class="group-title reveal"><h2>Repository structure</h2></div></div>
 
-      <figure class="ms-card" id="ms-overview" aria-labelledby="ms-overview-title">
-        <figcaption id="ms-overview-title">Repository score</figcaption>
-        <p class="chart-status" id="ms-status" role="status">Calculating&hellip;</p>
-        <div id="ms-overview-body" hidden>
-          <div class="ms-headline">
-            <span class="ms-big" id="ms-app-score"></span>
-            <span class="ms-of">/ 100</span>
-            <span id="ms-app-class"></span>
+  <div class="sub" id="how-its-built">
+    <div class="wrap reveal" style="margin-bottom:10px">
+      <h3>How it’s built</h3>
+      <p>A static web application with no server-side database. The page is hosted on GitHub Pages, the data on Cloudflare R2, and an admin dashboard writes the settings the map reads. The browser does the rest. Step through one visit, from opening the map to citing a layer. “Technical details” adds the dashboard and the servers behind it.</p>
+    </div>
+    <div class="hf-block reveal" id="hfBlock">
+        <div class="hf-left">
+          <div class="hf-copy" aria-live="polite">
+            <h4 id="hfTitle"></h4>
+            <p class="hf-text" id="hfText"></p>
+            <div class="hf-hood" id="hfHood"><ul id="hfHoodList"></ul></div>
           </div>
+          <ol class="hf-scenes" id="hfScenes" aria-label="Steps of one visit"></ol>
+          <div class="hf-ctrl">
+            <button type="button" class="hf-nav" id="hfPrev" aria-label="Previous step"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <span class="hf-count" id="hfCount"></span>
+            <button type="button" class="hf-nav next" id="hfNext">Next step <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
+          <label class="hf-switch"><input type="checkbox" id="hfTech"><span class="trk"></span>Technical details: the dashboard and the servers</label>
+        </div>
+        <div class="hf-stage">
+          <svg class="hf" id="hf" viewBox="0 0 1400 990" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Swim-lane flowchart: the admin dashboard writes settings and layer files to Cloudflare R2, GitHub Actions builds tiles, GitHub Pages serves the page, and the visitor’s browser reads those files to build the layer panel, load layers, explore, search and download.">
+            <defs>
+              <marker id="hfArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa6b6"/></marker>
+              <marker id="hfArrOn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker>
+              <marker id="hfArrAdmin" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b08420"/></marker>
+              <radialGradient id="hfGlow"><stop offset="0" stop-color="#d9ae4a" stop-opacity=".55"/><stop offset="1" stop-color="#d9ae4a" stop-opacity="0"/></radialGradient>
+            </defs>
+            <rect x="8" y="8" width="268" height="974" rx="12" fill="#fbf3e6"/>
+            <rect x="284" y="8" width="312" height="974" rx="12" fill="#eaf1f8"/>
+            <rect x="604" y="8" width="788" height="974" rx="12" fill="#ffffff" stroke="#e2e7ee"/>
+            <text class="lane-title" x="24" y="34">ADMIN</text>
+            <text class="lane-title" x="300" y="34">CLOUD</text>
+            <text class="lane-title" x="620" y="34">VISITOR’S BROWSER</text>
+            <rect class="group-box" x="300" y="166" width="280" height="736" rx="10"/>
+            <text class="group-label" x="312" y="184">CLOUDFLARE R2 · data.athensgis.gr</text>
+            <g id="hfEdges"></g>
+            <g id="hfNodes"></g>
+            <g class="hf-pin" id="hfPin" opacity="0">
+              <circle r="22" fill="url(#hfGlow)" cy="-2"/>
+              <path d="M0,10 C-4,4 -10,-2 -10,-9 A10,10 0 1 1 10,-9 C10,-2 4,4 0,10 Z" fill="#c99a2e" stroke="#8a6410" stroke-width="1" transform="translate(0,-12)"/>
+              <circle r="3.6" cy="-21" fill="#111827"/>
+            </g>
+          </svg>
+          <div class="hf-legend"><span><i style="background:#f3ddb6"></i>Admin</span><span><i style="background:#cfe0f0"></i>Cloud</span><span><i style="background:#fff;border:1px solid #b8c3d1"></i>Your browser</span><span>· click a box for details</span></div>
+          <aside class="hf-detail" id="hfDetail" hidden><button class="x" id="hfX" type="button" aria-label="Close details">×</button><p class="where" id="hfWhere"></p><h5 id="hfDT"></h5><p id="hfDP"></p><p id="hfDC" style="font-size:12.5px"></p></aside>
+        </div>
+    </div>
+    <ol class="hf-list" id="hfList"></ol>
+  </div>
+
+  <div class="wrap">
+  <div class="sub" id="whats-inside">
+    <div class="two wide-right">
+      <div class="reveal">
+        <h3>What’s inside</h3>
+        <p>The <span data-stat="total">98</span> layers group into <span data-stat="categories-word">nine</span> categories, each divided into subcategories. Most cover the Athens Metropolitan Area or Attica; the regions of Greece, the national highway network and the national railway network cover the whole country.</p>
+        <p>The chart is read from the map’s own layer list every time the page loads, so it always matches the map.</p>
+      </div>
+      <figure class="panel reveal" id="bars-panel" aria-labelledby="bars-title">
+        <figcaption class="panel-h" id="bars-title">Layers per category</figcaption>
+        <div class="panel-b">
+          <p class="chart-status" id="bars-status" role="status">Loading chart…</p>
+          <ul class="bars" id="bars" aria-label="Layers per category" hidden></ul>
+          <p class="chart-note" id="bars-note" hidden></p>
+        </div>
+      </figure>
+      <!-- The pie chart the inline "Layers per category" script draws. It stays in the page, hidden: that script
+           (which the admin dashboard's tests read and run) needs these elements, and its model also feeds the bars
+           above through the about:layer-model event (JS/about-page.js). -->
+      <figure class="panel layer-chart" id="layer-chart" aria-labelledby="layer-chart-title" hidden>
+        <figcaption class="panel-h" id="layer-chart-title">Layers per category</figcaption>
+        <div class="panel-b">
+          <p class="chart-status" id="layer-chart-status" role="status">Loading chart…</p>
+          <div class="chart-body" id="layer-chart-body" hidden>
+            <svg class="pie" id="layer-pie" viewBox="-110 -110 220 220" aria-hidden="true" focusable="false"></svg>
+            <ul class="chart-legend" id="layer-legend" aria-label="Layers per category"></ul>
+          </div>
+          <div class="chart-detail" id="layer-detail" aria-live="polite" hidden></div>
+          <p class="chart-note" id="layer-chart-note" hidden></p>
+        </div>
+      </figure>
+    </div>
+  </div>
+  </div>
+
+  <!-- one full-width image per category, crossfading as the cards scroll -->
+  <div class="cats" id="catsTrack">
+    <div class="cats-sticky" id="catsSticky"><div class="cats-row" id="catsRow"></div></div>
+  </div>
+
+  <div class="wrap">
+  <div class="sub" id="whats-inside-table">
+    <h3 class="reveal">All layers at a glance</h3>
+    <p class="reveal">Every layer on the map today, with the date it was uploaded and the sources named in its description file. The table is built from the same layer list and description files the map reads, each time this page loads.</p>
+    <div class="full-table reveal">
+      <table id="layer-table">
+        <thead><tr><th scope="col">Category</th><th scope="col">Layers <span class="th-date">Uploaded</span></th><th scope="col">Main sources</th></tr></thead>
+        <tbody id="layer-table-body"><tr><td colspan="3" class="chart-status" role="status">Loading the layer list…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="sub" id="using-the-map">
+    <div class="reveal">
+      <h3>Using the map</h3>
+      <p>The map opens centred on Athens. On a computer the layer panel is on the left and the toolbar under it; on a phone it opens from the LAYERS button at the bottom left of the map. Below, four tools, one at a time, recorded on the live map.</p>
+    </div>
+    <div class="howtos">
+      <article class="howto reveal" data-short="Open &amp; download" data-frames='[
+        {"src":"images/about/howto/open-1.webp","x":43.6,"y":40.6,"t":"Switch the layer on"},
+        {"src":"images/about/howto/open-2.webp","fx":72,"fy":32,"t":"It draws on the map"},
+        {"src":"images/about/howto/open-3.webp","x":12.5,"y":46,"t":"Download it as a ZIP"}]'>
+        <div class="reel" role="img" aria-label="Recording: switching Rivers and Streams on in the layer panel, the rivers appearing on the map, then the DOWNLOAD button in the layer's row."></div>
+        <h4>Open and download a layer</h4>
+        <p>Open a category and a subcategory, then switch a layer on; several can be on at once. Its row gains a <b>DOWNLOAD</b> button: the ZIP holds the data file and its description. <i>Recently opened</i> keeps your last layers one click away.</p>
+      </article>
+      <article class="howto reveal" data-short="Colour &amp; filter" data-frames='[
+        {"src":"images/about/howto/style-1.webp","x":24.2,"y":46,"t":"COLOR opens a palette"},
+        {"src":"images/about/howto/style-2.webp","x":18.6,"y":67.9,"t":"Pick a colour"},
+        {"src":"images/about/howto/style-3.webp","fx":72,"fy":30,"t":"The layer redraws in it"},
+        {"src":"images/about/howto/style-4.webp","x":22.9,"y":29.1,"t":"FILTER lists the years"},
+        {"src":"images/about/howto/style-5.webp","x":54,"y":79.9,"t":"Choose 2024"},
+        {"src":"images/about/howto/style-6.webp","fx":76,"fy":30,"t":"Only the 2024 fires remain"}]'>
+        <div class="reel" role="img" aria-label="Recording: recolouring Rivers and Streams blue from the COLOR palette, then filtering Wildfires Attica 2015–2025 to the year 2024."></div>
+        <h4>Colour and filter a layer</h4>
+        <p>Single-colour layers get a <b>COLOR</b> button with nine colours and a Default; layers coloured by their legend keep the legend’s colours. Some layers also get a <b>FILTER</b>: wildfires by year, OASA bus and trolleybus routes by line.</p>
+      </article>
+      <article class="howto reveal" data-short="Opacity &amp; order" data-frames='[
+        {"src":"images/about/howto/order-1.webp","x":12.5,"y":80.7,"t":"OPACITY"},
+        {"src":"images/about/howto/order-2.webp","x":82.5,"y":92,"t":"Slide Natura 2000 down"},
+        {"src":"images/about/howto/order-3.webp","fx":74,"fy":32,"t":"At 30% the fires show through"},
+        {"src":"images/about/howto/order-4.webp","x":35.3,"y":80.7,"t":"DRAW ORDER"},
+        {"src":"images/about/howto/order-5.webp","x":84.4,"y":91.1,"t":"Bring the fires forward"},
+        {"src":"images/about/howto/order-6.webp","fx":74,"fy":32,"t":"The fires now draw on top"}]'>
+        <div class="reel" role="img" aria-label="Recording: lowering the opacity of Natura 2000 sites to 30% so the wildfires beneath show, then moving the wildfires above it in Draw order."></div>
+        <h4>Opacity and draw order</h4>
+        <p><b>OPACITY</b> gives every active layer its own slider. <b>DRAW ORDER</b> moves a layer up or down among layers of the same shape: points always draw above lines, and lines above polygons.</p>
+      </article>
+      <article class="howto reveal" data-short="Legend &amp; info" data-frames='[
+        {"src":"images/about/howto/info-1.webp","x":70,"y":90,"t":"The legend explains each colour"},
+        {"src":"images/about/howto/info-1.webp","x":31.9,"y":76,"t":"Click a fire"},
+        {"src":"images/about/howto/info-3.webp","fx":74,"fy":62,"t":"Its attributes open beside the legend"},
+        {"src":"images/about/howto/info-4.webp","x":74.6,"y":55.6,"t":"Layer information: source, coverage, date, score"}]'>
+        <div class="reel" role="img" aria-label="Recording: the wildfires legend by year; clicking the 2024 fire opens its attributes (year, dates, area); the Layer information box lists source, coverage, upload date, contributors and the metadata score."></div>
+        <h4>Legend, attributes and layer information</h4>
+        <p>The <b>legend</b> follows the active layers. Click any feature for its <b>attributes</b>: the 2024 fire shows its dates and its 109.7 km². <b>Layer information</b> gives the description, source, coverage, upload date, contributors, keywords and metadata score.</p>
+      </article>
+    </div>
+    <div class="pin-hint reveal"><span><b>Also in the toolbar:</b> measure distances, export an image of the map, zoom to your layers.</span><span><b>Basemaps:</b> light, dark, OpenStreetMap or satellite.</span></div>
+  </div>
+
+  <div class="sub" id="search-and-athena">
+    <div class="reveal"><h3>Search and Athena</h3><p>The box at the bottom of the map has two modes, chosen with the switch beside the text field.</p></div>
+    <div class="two" style="align-items:start">
+      <div class="reveal">
+        <h4 class="col-h">Database search</h4>
+        <div class="searchpill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>bakery</div>
+        <div class="results">
+          <div>Food shops <small>Points of Interest · matched attribute “shop = <mark>bakery</mark>”</small></div>
+          <div>Commerce <small>Points of Interest · matched in description</small></div>
+        </div>
+        <p style="font-size:14px;color:var(--ink-soft);margin-top:12px">Attribute values are searchable too, so “bakery” finds the food-shops layer even though its name never says so.</p>
+      </div>
+      <div class="reveal">
+        <h4 class="col-h">Athena, the assistant</h4>
+        <div class="chat" id="chat"></div>
+      </div>
+    </div>
+    <div class="beta reveal"><span class="b">BETA</span><span>Athena runs on a small open model on Cloudflare Workers AI and can pick the wrong dataset. Check the layers it switches on, and use the layer panel or search when you need precision. Your message and a short description of the catalogue are sent to the service, so please don’t type personal information.</span></div>
+  </div>
+
+  <div class="sub" id="data-and-documentation">
+    <div class="two" style="align-items:start">
+      <div class="reveal">
+        <h3>Data structure and metadata</h3>
+        <p>Every layer has a short description file: what it represents, its source, coverage area, upload date, contributors and keywords. The same text appears in the Layer information box and travels inside the ZIP you download.</p>
+        <div class="formats">
+          <div class="fmt"><b>GeoJSON</b>vector layers</div>
+          <div class="fmt"><b>GeoTIFF</b>population density, building height, tree cover</div>
+          <div class="fmt"><b>PMTiles</b>large layers, for fast drawing only</div>
+        </div>
+        <p style="margin-top:16px;font-size:14px;color:var(--ink-soft)">Some layers cover a fixed period (wildfires 2015–2025, earthquakes 2006–2026, collisions Jan 2023–May 2025) and are not live feeds.</p>
+      </div>
+      <div class="file reveal" style="margin-top:28px">
+        <span class="name">Metro_Lines_1_2_3.txt</span>
+        <b>Description:</b> Athens Metro lines 1, 2 and 3.<br>
+        <b>Source:</b> OSM, STASY, Elliniko Metro<br>
+        <b>Coverage:</b> Athens Metropolitan Area<br>
+        <b>Uploaded:</b> 17-02-2026<br>
+        <b>Contributors:</b> K. Markos<br>
+        <b>Keywords:</b> line geometry, subway network, rapid transit
+      </div>
+    </div>
+    <h3 class="reveal ms-title" id="metadata-score">Metadata score</h3>
+    <p class="reveal">How completely each layer is documented and made available, from 0 to 100. It is calculated automatically, in your browser, every time this page loads: the page reads the same description files that appear in the <em>Layer information</em> box, looks at how the layer is offered on the map, and checks both against the factors below, so a score changes as soon as a description file is improved. It measures documentation and access, not the accuracy of the data. The map shows each layer’s class in its <em>Layer information</em> box, and selecting it brings you here.</p>
+    <figure class="score reveal" id="ms-overview" aria-labelledby="ms-overview-title">
+      <svg class="gauge" id="ms-gauge" viewBox="0 0 260 150" role="img" aria-label="Repository score">
+        <path d="M20 140 A110 110 0 0 1 240 140" fill="none" stroke="rgba(55,65,81,.1)" stroke-width="20" stroke-linecap="round"/>
+        <path id="garc" d="M20 140 A110 110 0 0 1 240 140" fill="none" stroke="#3f7d33" stroke-width="20" stroke-linecap="round" stroke-dasharray="345.6" stroke-dashoffset="345.6"/>
+        <text id="ms-app-score" x="130" y="118" text-anchor="middle" font-size="46" font-weight="500" fill="#111827">–</text>
+        <text x="130" y="140" text-anchor="middle" font-size="13" fill="#4b5563" letter-spacing="1">/ 100</text>
+      </svg>
+      <div>
+        <figcaption class="col-h" id="ms-overview-title">Repository score</figcaption>
+        <p class="chart-status" id="ms-status" role="status">Calculating…</p>
+        <div id="ms-overview-body" hidden>
+          <div class="ms-headline"><span id="ms-app-class"></span></div>
           <p class="ms-sub" id="ms-app-sub"></p>
           <ul class="ms-dist" id="ms-dist" aria-label="Number of layers in each class"></ul>
         </div>
-      </figure>
+      </div>
+    </figure>
 
-      <p>
-        The repository score is the average of the scores of all its layers. Scores are rounded to whole numbers and fall into
-        five equal classes:
-      </p>
+    <details class="ms-method reveal">
+      <summary>How the score is calculated, and every layer’s score</summary>
+      <p>The repository score is the average of the scores of all its layers. Scores are rounded to whole numbers and fall into five equal classes:</p>
       <ul class="ms-scale" id="ms-scale" aria-label="Score classes"></ul>
-
-      <p>
-        A layer earns the points of each factor it meets; a few factors are graded and give part of their points, always rounded
-        to a whole number. A factor that cannot be assessed for a layer &mdash; the attribute values of a raster, for example, or
-        of a layer whose data has not been measured &mdash; is left out, and the score is scaled to the points that remain.
-      </p>
+      <p>A layer earns the points of each factor it meets; a few factors are graded and give part of their points, always rounded to a whole number. A factor that cannot be assessed for a layer (the attribute values of a raster, for example, or of a layer whose data has not been measured) is left out, and the score is scaled to the points that remain.</p>
       <div class="table-wrap">
         <table class="ms-table" id="ms-factors">
           <caption id="ms-factors-caption"></caption>
-          <thead>
-            <tr>
-              <th scope="col">Factor</th>
-              <th scope="col">What counts</th>
-              <th scope="col">Points</th>
-            </tr>
-          </thead>
+          <thead><tr><th scope="col">Factor</th><th scope="col">What counts</th><th scope="col">Points</th></tr></thead>
           <tbody id="ms-factors-body"></tbody>
         </table>
       </div>
-
-      <p id="ms-layers-intro" hidden>
-        Select a category to see the score of each of its layers and the points it earned on every factor. A column shows a
-        factor&rsquo;s short name and the most it is worth; a dash means the factor was left out for that layer, so the points in a
-        row add up to its score only when nothing was left out.
-      </p>
+      <p id="ms-layers-intro" hidden>Select a category to see the score of each of its layers and the points it earned on every factor. A column shows a factor’s short name and the most it is worth; a dash means the factor was left out for that layer, so the points in a row add up to its score only when nothing was left out.</p>
       <div id="ms-layers"></div>
-    </section>
+    </details>
+  </div>
+  </div>
+</section>
 
-    <h2 class="category-title" id="sources-and-citation" tabindex="-1">Sources and Citation</h2>
-
-    <section id="sources" aria-labelledby="sources-h">
-      <h2 id="sources-h">Sources and acknowledgments</h2>
-      <p>
-        The repository would not exist without the organizations and communities that publish open data. The datasets in the
-        repository draw on the following sources; each layer&rsquo;s description names the specific source it comes from.
-      </p>
-      <ul>
-        <li><strong>OpenStreetMap contributors</strong> &mdash; streets and avenues, highways, points of interest, parks, gardens, playgrounds, archaeological sites and parts of the public-transport network.</li>
-        <li><strong>Copernicus Land Monitoring Service</strong> &mdash; land cover and land use, building height and tree cover density.</li>
-        <li><strong>Hellenic Cadastre</strong> &mdash; cadastral parcel codes (KAEK).</li>
-        <li><strong>ELSTAT</strong> (Hellenic Statistical Authority) and <strong>Eurostat</strong> &mdash; population census data and density.</li>
-        <li><strong>Region of Attica</strong>, <strong>City of Athens</strong> and <strong>gov.gr</strong> &mdash; administrative boundaries and the Athens urban plan.</li>
-        <li><strong>OASA</strong>, <strong>STASY</strong>, <strong>Elliniko Metro</strong> and <strong>Hellenic Train</strong> &mdash; bus, metro, tram and suburban railway data.</li>
-        <li><strong>Ministry of Environment and Energy</strong> &mdash; flood-risk zones and rivers; <strong>Ministry of Digital Governance</strong> &mdash; traffic cameras; the <strong>Road Traffic Collision Map</strong> on gov.gr &mdash; traffic accidents.</li>
-        <li><strong>European Environment Agency</strong> &mdash; Natura 2000 sites; <strong>EFFIS</strong> &mdash; wildfire perimeters; <strong>USGS</strong> &mdash; earthquake records and the satellite imagery behind the vegetation index; <strong>SoilGrids</strong> &mdash; soil groups.</li>
-        <li><strong>Greek Seismic Code (EAK)</strong> &mdash; seismic hazard zones; <strong>Regulatory Authority for Energy (RAE)</strong> &mdash; wind farms.</li>
-        <li><strong>National School Network</strong> &mdash; school units; the <strong>Electro-mobility Market Infrastructure and Operators Register</strong> &mdash; EV charging stations.</li>
-      </ul>
-      <p>
-        CARTO, OpenStreetMap and Esri provide basemap tiles. The site is built with open-source software including
-        Leaflet, Turf.js, PMTiles, JSZip, FileSaver.js and Fuse.js. Individual layer descriptions also credit the people who helped prepare the data.
-      </p>
-    </section>
-
-    <section id="licence-and-citation" aria-labelledby="licence-and-citation-h">
-      <h2 id="licence-and-citation-h">License and citation</h2>
-      <p>
-        Unless otherwise stated, the datasets and materials published on this website are licensed under the
-        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution 4.0 International (CC BY 4.0)</a>
-        license. You are free to share and adapt the material for any purpose, including commercial use, as long as you:
-      </p>
-      <ul>
-        <li>give appropriate credit to &ldquo;Athens GIS Repository&rdquo;;</li>
-        <li>provide a link to the license; and</li>
-        <li>indicate whether you made changes.</li>
-      </ul>
-      <p>
-        Some datasets contain material derived from third parties, such as OpenStreetMap (&copy; OpenStreetMap contributors, available under the
-        Open Database License) and Copernicus. That material remains subject to its original license terms, so
-        please check the source of any layer you intend to redistribute.
-      </p>
-      <h3>How to cite</h3>
-      <p>
-        If you use data from the repository in academic, research or professional work, please cite it. The repository has a
-        Zenodo DOI:
-        <a href="https://doi.org/10.5281/zenodo.18727779" target="_blank" rel="noopener">10.5281/zenodo.18727779</a>.
-      </p>
-      <p class="citation">Athens GIS Repository. (2026). <em>Athens GIS Repository</em> [Dataset]. https://doi.org/10.5281/zenodo.18727779</p>
-      <p>Or, for BibTeX users:</p>
-<pre><code>@dataset{athens_gis_repository_2026,
+<!-- ================= 03 SOURCES ================= -->
+<section class="wrap group" id="sources-and-citation">
+  <div class="group-title reveal"><h2>Sources and citation</h2></div>
+  <div class="sub" id="sources">
+    <div class="reveal"><h3>Sources and acknowledgments</h3><p>The repository would not exist without the organisations and communities that publish open data. Each layer’s description names its specific source.</p></div>
+    <div class="srcs reveal">
+      <div class="src"><b>OpenStreetMap contributors</b><span>Streets, highways, points of interest, parks, archaeological sites</span></div>
+      <div class="src"><b>Copernicus Land Monitoring</b><span>Land cover and use, building height, tree cover density</span></div>
+      <div class="src"><b>Hellenic Cadastre</b><span>Cadastral parcel codes (KAEK)</span></div>
+      <div class="src"><b>ELSTAT · Eurostat</b><span>Population census data and density</span></div>
+      <div class="src"><b>Region of Attica · City of Athens · gov.gr</b><span>Administrative boundaries, Athens urban plan</span></div>
+      <div class="src"><b>OASA · STASY · Elliniko Metro · Hellenic Train</b><span>Bus, metro, tram and suburban railway</span></div>
+      <div class="src"><b>Ministry of Environment and Energy</b><span>Flood-risk zones and rivers</span></div>
+      <div class="src"><b>EEA · EFFIS · USGS</b><span>Natura 2000, wildfire perimeters, earthquakes</span></div>
+      <div class="src"><b>EAK · RAE · National School Network</b><span>Seismic zones, wind farms, school units</span></div>
+    </div>
+    <p style="font-size:14px;color:var(--ink-soft);margin-top:14px">Basemaps: CARTO, OpenStreetMap, Esri. Built with Leaflet, Turf.js, PMTiles, JSZip, FileSaver.js and Fuse.js.</p>
+  </div>
+  <div class="sub" id="licence-and-citation">
+    <div class="two" style="align-items:start">
+      <div class="reveal">
+        <h3>License and citation</h3>
+        <p>Unless stated otherwise, the datasets and materials are licensed under <b>CC BY 4.0</b>. You may share and adapt them for any purpose, including commercial use, as long as you credit “Athens GIS Repository”, link to the license and say whether you made changes.</p>
+        <p>Material derived from third parties, such as OpenStreetMap (ODbL) and Copernicus, stays under its original terms.</p>
+      </div>
+      <div class="reveal">
+        <h4 class="col-h">How to cite</h4>
+        <div class="cite">Athens GIS Repository. (2026). <i>Athens GIS Repository</i> [Dataset]. <a href="https://doi.org/10.5281/zenodo.18727779">https://doi.org/10.5281/zenodo.18727779</a><button class="copy" id="copyBtn">Copy</button></div>
+        <details><summary>BibTeX</summary><pre>@dataset{athens_gis_repository_2026,
   title  = {Athens GIS Repository},
   author = {{Athens GIS Repository}},
   year   = {2026},
   doi    = {10.5281/zenodo.18727779},
   url    = {https://athensgis.gr}
-}</code></pre>
-      <p>The map&rsquo;s <em>Cite</em> button can produce the same reference in other styles.</p>
-    </section>
+}</pre></details>
+      </div>
+    </div>
+  </div>
+  <div class="sub reveal" id="limitations">
+    <h3>Accuracy and limitations</h3>
+    <ul class="limits">
+      <li><b>Provided as is.</b> The datasets come without warranty of any kind.</li>
+      <li><b>Completeness varies.</b> Community-mapped layers such as OpenStreetMap are only as complete as the contributors’ work in each area.</li>
+      <li><b>Hazard and planning layers are general.</b> Flood, seismic and urban-plan layers are for exploration and analysis, not site-specific or legal use.</li>
+      <li><b>Cadastral parcels are for visualisation.</b> For anything with legal consequences, consult the issuing authority.</li>
+      <li><b>Check the date and coverage</b> in each layer’s description.</li>
+    </ul>
+  </div>
+</section>
 
-    <section id="limitations" aria-labelledby="limitations-h">
-      <h2 id="limitations-h">Accuracy and limitations</h2>
-      <ul>
-        <li><strong>Provided &ldquo;as is&rdquo;.</strong> The datasets come without warranty of any kind. The repository and its maintainer are not liable for errors or omissions in the data, for misinterpretation of spatial information, or for decisions made based on it. Please verify that a dataset suits your purpose.</li>
-        <li><strong>Completeness varies.</strong> Layers built from community mapping, such as OpenStreetMap, are only as complete and current as the contributors&rsquo; work in each area. Official layers reflect the date their publisher released them.</li>
-        <li><strong>Hazard and planning layers are general.</strong> Flood-risk zones, seismic zones, and the urban plan are regional datasets useful for exploration and analysis. They are not site-specific assessments or legal documents.</li>
-        <li><strong>Cadastral parcels are for visualization.</strong> For anything with legal consequences, such as property boundaries, consult the issuing authority.</li>
-        <li><strong>Check the date and coverage.</strong> Each layer&rsquo;s description states its coverage area and when it was uploaded.</li>
+<!-- ================= 04 3D VIEWER ================= -->
+<section class="v3" id="viewer-3d">
+  <div class="v3-bg" aria-hidden="true"><div class="img" id="v3img"></div><span class="tag">3D Viewer · 1 Dec, 16:00 Athens time · sun, shadows and 3D shade on</span></div>
+  <div class="v3-steps">
+    <div class="v3-head"><div class="inner">
+      <h2>3D Viewer</h2>
+      <p>Central Athens in three dimensions, lit by the real sun for any date and time.</p>
+    </div></div>
+
+    <div class="v3-step" id="viewer-3d-basics"><div class="inner"><div class="card-glass">
+      <h3>What the 3D viewer shows</h3>
+      <p>Buildings at their real height, trees, terrain and the sun, for any date and time. Tilt, rotate and zoom around the city, colour the buildings by height, and see where the shade falls street by street.</p>
+      <div class="mini">
+        <div><b>Move in 3D</b>Mouse wheel or + / −; rotate with right-drag, Ctrl + drag or two fingers.</div>
+        <div><b>Buildings and trees</b>Raised to their height; “Color by height” adds a legend.</div>
+        <div><b>Sun and shadows</b>Any date and time in Athens time; play the day forward or back.</div>
+        <div><b>Measure, export, notes</b>As on the main map; Note lists the sources and their precision.</div>
+      </div>
+    </div></div></div>
+
+    <div class="v3-step r" id="v3-maplibre"><div class="inner"><div class="card-glass">
+      <h3>Built on MapLibre</h3>
+      <p>The viewer is drawn with <b>MapLibre GL JS</b>, an open-source WebGL map library, on top of the CARTO Positron basemap. Buildings are raised from their footprints; trees are built from points in three shapes (conifer, palm or round) chosen by plant family; the ground is a 3D terrain surface with hill shading.</p>
+      <p>Large layers stream as <b>PMTiles</b>, so your browser downloads only the tiles in view. The shade is computed on your own graphics card; nothing is sent to a server.</p>
+      <div class="stack"><span><b>MapLibre GL JS</b> 4.7.1</span><span><b>PMTiles</b> 3.2.0</span><span><b>WebGL</b> shadow tracing</span><span><b>earcut</b> roof triangles</span></div>
+    </div></div></div>
+
+    <div class="v3-step" id="v3-data"><div class="inner"><div class="card-glass">
+      <h3>The best open data for Attica</h3>
+      <p>No single public source describes the city in 3D, so the viewer combines the best open-access data available for Attica, each credited in the viewer’s Note.</p>
+      <ul class="datalist">
+        <li><b>Buildings</b><span>Footprints from OpenStreetMap; heights from the Copernicus Land Monitoring Service building-height raster (10 m).<small>Shown from zoom 14. A building with no height is drawn 1 m tall.</small></span></li>
+        <li><b>Trees</b><span>Positions from OpenStreetMap, data.gov.gr and Copernicus; heights are estimated.<small>Up to 11,000 trees nearest the view.</small></span></li>
+        <li><b>Terrain</b><span>FABDEM (University of Bristol): the Copernicus 30 m elevation model with buildings and forests removed, so the ground is the bare ground.<span class="lic">CC BY-NC-SA 4.0</span><small>Drawn at true scale, no exaggeration.</small></span></li>
+        <li><b>Parks and gardens</b><span>The repository’s own Urban Planning layers.</span></li>
       </ul>
-      <p>If you spot an error, or know of a better or newer source for a layer, please get in touch &mdash; see the contact details below.</p>
-    </section>
+    </div></div></div>
 
-    <h2 class="category-title" id="viewer-3d" tabindex="-1">3D Viewer</h2>
+    <div class="v3-step r" id="v3-sun"><div class="inner"><div class="card-glass">
+      <h3>Where the sun is</h3>
+      <p>The sun’s position is calculated in your browser with the standard astronomical formulas (the same ones SunCalc uses), accurate to well under a degree, for the centre of Athens. Times are always Athens time, wherever you are.</p>
+      <p>Pick a date and time, or play the day at 1 minute to a full day per second. The dial shows the day’s sun path, and the light, sky colour and hill shading follow the sun.</p>
+      <div class="readout">
+        <svg viewBox="0 0 150 150" role="img" aria-label="Sun path dial for 1 December">
+          <circle cx="75" cy="75" r="64" fill="#fff" stroke="rgba(55,65,81,.25)"/>
+          <circle cx="75" cy="75" r="42" fill="none" stroke="rgba(55,65,81,.12)"/>
+          <g font-size="12" fill="#4b5563" text-anchor="middle"><text x="75" y="9">N</text><text x="146" y="79">E</text><text x="75" y="148">S</text><text x="4" y="79">W</text></g>
+          <path d="M120 108 C 100 138, 50 138, 30 108" fill="none" stroke="#c99a2e" stroke-width="2.5"/>
+          <line x1="75" y1="75" x2="38" y2="117" stroke="#111827" stroke-width="1.4"/>
+          <circle cx="38" cy="117" r="6" fill="#c99a2e" stroke="#fff" stroke-width="1.5"/>
+        </svg>
+        <dl><dt>Date</dt><dd>1 Dec, 16:00</dd><dt>Direction</dt><dd>231.8° SW</dd><dt>Height</dt><dd>10.2°</dd><dt>Sunrise</dt><dd>07:23</dd><dt>Sunset</dt><dd>17:07</dd></dl>
+      </div>
+    </div></div></div>
 
-    <section id="viewer-3d-basics" aria-labelledby="viewer-3d-basics-h">
-      <h2 id="viewer-3d-basics-h">What the 3D viewer shows</h2>
-      <p>
-        The <a href="3d-viewer.html" target="_blank" rel="noopener">3D Viewer</a> shows Athens in three dimensions: buildings at their real height, trees,
-        and the terrain, lit by the sun for any date and time. These are the main things you can do.
-      </p>
-      <dl>
-        <dt>Move around in 3D</dt>
-        <dd>Zoom with the + and &minus; buttons or the mouse wheel. Rotate the view with right-click drag, Ctrl + drag, or two fingers on a touch screen. The compass button turns the map back to north, and the 2D button switches to a top-down view.</dd>
+    <div class="v3-step" id="v3-shade"><div class="inner"><div class="card-glass">
+      <h3>Shadows that are traced, not drawn</h3>
+      <p>The viewer builds a height model of the terrain, every building’s roof and the tree crowns. Then, on your graphics card, it traces a line from every point on the ground towards the sun: if anything higher is in the way, that point is in shade. A wider terrain model lets hills up to 9 km away cast shadows too.</p>
+      <svg class="xsec" viewBox="0 0 520 150" role="img" aria-label="Cross-section: a ray from the ground towards the sun is blocked by a building, so the point is in shade; another ray is clear, so that point is in sun">
+        <path d="M0 128 L520 128" stroke="#374151" stroke-width="1.5"/>
+        <rect x="150" y="52" width="70" height="76" fill="#9ca3af"/><rect x="400" y="100" width="46" height="28" fill="#9ca3af"/>
+        <path d="M60 128 C 70 128, 80 128, 150 128" stroke="#1d2a48" stroke-opacity=".5" stroke-width="7"/>
+        <circle cx="500" cy="20" r="11" fill="#c99a2e"/>
+        <line x1="95" y1="128" x2="500" y2="20" stroke="#b3261e" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <circle cx="151" cy="113" r="4" fill="#b3261e"/>
+        <line x1="270" y1="128" x2="500" y2="20" stroke="#3f7d33" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <circle cx="95" cy="128" r="5" fill="#111827"/><circle cx="270" cy="128" r="5" fill="#c99a2e" stroke="#111827"/>
+        <g font-size="12" fill="#1f2937"><text x="60" y="146">in shade: blocked</text><text x="245" y="146">in sun: clear</text></g>
+      </svg>
+      <p style="margin-top:12px"><b>3D shade</b> also traces walls that face the sun, so a neighbour’s shadow climbs up the façade. Shadows appear from zoom 14.6 within 1.5 km of the map centre and go away when the sun is less than 0.5° above the horizon. Clouds are not modelled.</p>
+    </div></div></div>
+  </div>
+</section>
 
-        <dt>Buildings, trees and terrain</dt>
-        <dd>Buildings are raised to their height, and the <em>Color by height</em> switch colors them by height with a legend. Trees are drawn as 3D shapes, and the terrain shows the hills around the city. The bar at the bottom shows the elevation under the pointer.</dd>
+<div class="wrap" style="padding-top:10vh">
+  <div class="sub" id="route-shade">
+    <div class="two" style="align-items:start">
+      <div class="reveal">
+        <h3>Route shade</h3>
+        <p>Draw a walk along the streets and the tool charts the share of the route in shade from sunrise to sunset, for the date in the sun panel.</p>
+        <ol style="padding-left:20px;margin:0">
+          <li>Zoom to street level so buildings and trees load.</li>
+          <li>Press Route shade, then OK.</li>
+          <li>Click along the streets; double-click to finish.</li>
+        </ol>
+        <p style="margin-top:14px">The route is tested every 5 metres, at head height (1.5 m), every 10 minutes through the day, with the same trace towards the sun. You get the chart, the shadiest and sunniest times, an elevation profile, and CSV and PNG downloads.</p>
+        <p style="font-size:14px;color:var(--ink-soft)">Geometric only: it cannot see arcades, awnings, how dense the foliage is, roof shapes, or buildings that have not loaded.</p>
+      </div>
+      <figure class="panel reveal shade">
+        <div class="panel-h">The route, coloured by hours in sun</div>
+        <div class="panel-b">
+          <svg id="rsMap" viewBox="0 0 560 380" role="img" aria-label="Map of the 2.98 km route from Syntagma to the Acropolis Museum, coloured by how much of the day each part is in sun"></svg>
+          <div class="heat-key"><span>shade most of the day</span><i></i><span>sun most of the day</span></div>
+        </div>
+      </figure>
+    </div>
 
-        <dt>Sun and shadows</dt>
-        <dd>The sun panel sets the date and time (Athens time) and can play the day forward or backward at several speeds. <em>Sun lighting</em> lights the scene from the sun&rsquo;s position, <em>Shadows</em> casts the shadows of buildings and hills on the ground and on roofs, and <em>3D shade</em> also shows shadows on building walls, which is heavier on phones.</dd>
-
-        <dt>Measure, export and notes</dt>
-        <dd>The toolbar measures distances and exports the current view as an image, as on the main map. The <em>Note</em> button lists the sources, the precision of the data, and a note on performance.</dd>
-      </dl>
-    </section>
-
-    <section id="route-shade" aria-labelledby="route-shade-h">
-      <h2 id="route-shade-h">Route shade</h2>
-      <p>
-        Route shade shows how much of a walk is in the shade through the day. You draw a route along the streets, and the
-        tool charts the share of the route in shade, from sunrise to sunset, for the date set in the sun panel.
-      </p>
-      <h3>How to use it</h3>
-      <ol>
-        <li>Zoom in to street level, so the buildings and trees are loaded, and keep the whole route on screen.</li>
-        <li>Press <em>Route shade</em> in the toolbar, then <em>OK</em>.</li>
-        <li>Click along the streets to add points, and double-click to finish. Press ESC to cancel.</li>
-      </ol>
-      <h3>What you get</h3>
-      <ul>
-        <li><strong>Shade chart</strong> &mdash; the share of the route in shade through the day; click it to set the time on the map.</li>
-        <li><strong>The route on the map</strong>, colored sun or shade for the time shown in the sun panel, with a short summary of the day.</li>
-        <li><strong>Sun along the route</strong> and the <strong>elevation profile</strong>, point by point.</li>
-        <li><strong>Sun map</strong> &mdash; the share of sun by time of day and distance along the route.</li>
-        <li><strong>Downloads</strong> &mdash; the chart and the sun map as images, and the data as CSV.</li>
-      </ul>
-      <h3>How the shade is calculated</h3>
-      <p>
-        The calculation is geometric. The route is tested every 5 m, at <strong>1.5 m above the ground</strong> (a walker&rsquo;s head),
-        every 10 minutes from sunrise to sunset. From each point, the tool follows a straight line toward the sun across a height
-        model of the terrain, the buildings and the tree crowns within 400 m of the route, and of the hills within 6 km. If anything
-        stands above that line, the point is in shade.
-      </p>
-      <h3>What it cannot see</h3>
-      <ul>
-        <li>Arcades, balconies, awnings and covered passages: the model has one height per spot, so they give no shade.</li>
-        <li>Light through foliage: trees are treated as solid, in every season.</li>
-        <li>Roof shapes: each building has one flat roof height.</li>
-        <li>Buildings and trees the map had not loaded when you finished drawing, for example parts of the route off screen.</li>
-      </ul>
-    </section>
-
-    <section id="contact" aria-labelledby="contact-h">
-      <h2 class="category-title" id="contact-h">Contact</h2>
-      <p>
-        Questions, corrections, suggestions for new datasets and collaboration ideas are welcome. The quickest way to reach the
-        project is by email at <a href="mailto:info@athensgis.gr">info@athensgis.gr</a> or through its LinkedIn page.
-      </p>
-      <a class="linkedin-btn" href="https://www.linkedin.com/company/athens-gis-repo/" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>
-        <span>Follow on LinkedIn</span>
-      </a>
-    </section>
-
-  </main>
+    <div class="case reveal">
+      <div class="case-head">
+        <div><h4>A real case: Syntagma to the Acropolis Museum, calculated for 15 July 2026</h4><p class="case-sub">Drawn in the live 3D viewer, on a pedestrian route from OpenStreetMap.</p></div>
+        <div class="case-facts" id="rsFacts"></div>
+      </div>
+      <div class="case-grid">
+        <figure>
+          <p class="lbl">Share of the route in shade, hour by hour</p>
+          <svg id="rsHours" viewBox="0 0 560 300" role="img" aria-label="Bar chart: share of the route in shade for each hour from sunrise to sunset"></svg>
+        </figure>
+        <figure>
+          <p class="lbl">Where and when: every 100 m, every 10 minutes</p>
+          <svg id="rsHeat" viewBox="0 0 640 300" role="img" aria-label="Grid: distance along the route against time of day, coloured from shade to sun"></svg>
+          <div class="heat-key"><span>in shade</span><i></i><span>in sun</span></div>
+        </figure>
+      </div>
+      <p class="case-sum" id="rsSum"></p>
+    </div>
+  </div>
 </div>
+
+<!-- ================= 05 CONTACT ================= -->
+<section class="wrap" id="contact">
+  <div class="end reveal">
+    <div>
+      <h2>Get in touch</h2>
+      <p>Questions, corrections, suggestions for new datasets and collaboration ideas are welcome. Email <a class="mail" href="mailto:info@athensgis.gr">info@athensgis.gr</a> or follow the project on LinkedIn.</p>
+    </div>
+    <div class="go">
+      <a href="./" target="_blank" rel="noopener">Open the repository <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <a href="3d-viewer.html" target="_blank" rel="noopener">Open the 3D Viewer <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <a href="https://www.linkedin.com/company/athens-gis-repo/" target="_blank" rel="noopener">Follow on LinkedIn <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </div>
+  </div>
+</section>
+</main>
 
 <footer class="site-footer">
   &copy; 2026 Athens GIS Repository | Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC-BY 4.0</a> |
   <a href="privacy.html" target="_blank" rel="noopener">Cookies &amp; Privacy</a>
   <a class="peekwell-badge" href="https://app.peekwell.org/a/8OnXqKbIfiS26HnDFCt8msgfQkbnHxAH/" target="_blank" rel="noopener"><img src="https://app.peekwell.org/a/8OnXqKbIfiS26HnDFCt8msgfQkbnHxAH/badge.svg" alt="PeekWell accreditation" height="22"></a>
 </footer>
-
-<button type="button" class="back-to-top" id="back-to-top" title="Back to top" aria-label="Back to top">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="5 15 12 8 19 15"/></svg>
-</button>
 
 <div id="cookie-consent-box" role="dialog" aria-live="polite" aria-label="Cookie preferences" hidden>
   <p id="cookie-consent-text">
@@ -1697,290 +614,6 @@
 
 <!-- Consent + analytics loader, shared with the map (index.html): one choice, stored once. -->
 <script src="JS/cookies.js?v=eeaacfe22f" defer></script>
-
-<script>
-  // Docking page title + side-menu scroll-spy + back-to-top button. No dependencies.
-  (function () {
-    document.documentElement.classList.add('js-title', 'js-nav');   // turns on the sticky title and the moving menu (see the CSS)
-
-    var header = document.querySelector('.site-header');
-    var siteTitle = document.getElementById('site-title');
-    var titleInner = document.getElementById('site-title-inner');
-    var titleBand = document.getElementById('title-band');
-    var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    var tm = null;              // title metrics, see measureTitle()
-
-    // The title is sticky, so it follows the page natively until it reaches the header's centre
-    // and then stays there. All the script does is shrink it on the way (progress p = how far
-    // along that scroll distance we are).
-    function measureTitle() {
-      if (!header || !siteTitle || !titleInner || !titleBand) return;
-      var big = parseFloat(getComputedStyle(titleInner).fontSize);
-      var docked = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--title-docked'));
-      var h = siteTitle.offsetHeight;
-      // The title rests in the middle of its band.
-      var restCenter = titleBand.getBoundingClientRect().top + (window.pageYOffset || 0) + titleBand.offsetHeight / 2;
-      tm = { endScale: docked / big, travel: restCenter - header.offsetHeight / 2 };
-    }
-
-    function updateTitle(y) {
-      if (!tm) return;
-      var p = tm.travel > 0 ? Math.min(1, Math.max(0, y / tm.travel)) : 1;
-      // Reduced motion: no gradual shrinking, just swap to the docked size once it has docked.
-      var e = (reduceMotion && reduceMotion.matches) ? (p >= 1 ? 1 : 0) : p * p * (3 - 2 * p);
-      titleInner.style.transform = 'scale(' + (1 + (tm.endScale - 1) * e) + ')';
-    }
-
-    var links = Array.prototype.slice.call(document.querySelectorAll('.toc a[href^="#"]'));
-    var items = links.map(function (a) {
-      return { link: a, section: document.getElementById(a.getAttribute('href').slice(1)) };
-    }).filter(function (it) { return it.section; });
-    var toc = document.querySelector('.toc');
-    var mainLinks = links.filter(function (a) { return a.classList.contains('toc-parent'); });   // Introduction, Repository structure, ...
-    var topBtn = document.getElementById('back-to-top');
-    var activeLink = null;
-    var activeGroup = null;     // main entry of the group the active link belongs to, if the active link is a sub-entry
-    var clickedLink = null;     // set on a menu click until the resulting scroll settles
-    var settleTimer = null;
-    var ticking = false;
-
-    // ── Menu: horizontal bar at the top of the page -> left sidebar ──────────────────────────
-    // The real sidebar links never change place in the layout. At the top of the page each one is
-    // translated, scaled and narrowed to sit where its twin in the #nav-band bar is (the bar is a
-    // full-width strip in the header's colour; its items are invisible and only mark the spots), and
-    // that offset shrinks to nothing as the page scrolls, ending exactly when the sticky sidebar
-    // engages. Progress, easing and the reduced-motion fallback work the same way as for the title.
-    var navBand = document.getElementById('nav-band');
-    var tocHeading = toc ? toc.querySelector('h2') : null;
-    var wideMQ = window.matchMedia ? window.matchMedia('(min-width: 901px)') : null;
-    var navItems = [];
-    var navTravel = 0;          // scroll distance over which the links travel, see measureNav()
-    var navFont = 14;           // font size (px) the bar is laid out at, see measureNav()
-    var NAV_BG = [55, 65, 81], NAV_LIGHT = [246, 247, 245], NAV_INK = [75, 85, 99];   // header colour, header text, sidebar link text
-    var NAV_PAD = 12, NAV_BORDER = 2;                                                  // sidebar link: left padding and left bar (px)
-    var NAV_SCROLL = 1;        // px of scrolling the whole bar -> sidebar move is spread over (smaller = faster)
-
-    if (navBand && toc) {
-      mainLinks.forEach(function (a, i) {      // the bar holds only the main entries, not the sub-entries
-        var ghost = document.createElement('span');
-        ghost.textContent = a.textContent;
-        navBand.appendChild(ghost);
-        var li = a.parentElement;
-        // Earlier links stack above later ones, so a link that has already set off passes *behind* the
-        // ones still waiting in the bar instead of covering their text.
-        li.style.position = 'relative';
-        li.style.zIndex = String(mainLinks.length - i);
-        navItems.push({ a: a, li: li, ghost: ghost });
-      });
-    }
-
-    function resetNav() {
-      navItems.forEach(function (it) {
-        var s = it.a.style;
-        s.transform = s.width = s.paddingLeft = s.borderLeftWidth = s.borderRadius = s.background = s.boxShadow = s.color = '';
-        ['t', 'r', 'b', 'l'].forEach(function (side) { s.removeProperty('--hx-' + side); });
-        s.removeProperty('--sep');
-      });
-      if (tocHeading) tocHeading.style.opacity = '';
-      if (navBand) navBand.style.opacity = '';
-    }
-
-    function measureNav() {
-      if (!navItems.length || !wideMQ || !wideMQ.matches) { navTravel = 0; resetNav(); return; }
-      // Fit the bar to the screen: its items are sized in em, so their total width scales with the font
-      // size. Use the largest size (up to the sidebar's 14px) that puts every label on one line; if that
-      // would be too small to read, let the bar wrap onto two lines instead.
-      navBand.classList.remove('is-wrapped');
-      navBand.style.fontSize = '14px';
-      var cs = getComputedStyle(navBand);
-      var gap = parseFloat(cs.columnGap) || 0;
-      var room = navBand.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - gap * (navItems.length - 1);
-      var natural = navItems.reduce(function (sum, it) { return sum + it.ghost.getBoundingClientRect().width; }, 0);
-      var fit = Math.floor(14 * room / natural * 10) / 10 - 0.1;
-      if (fit >= 11.5) { navFont = Math.min(14, fit); }
-      else { navFont = 13; navBand.classList.add('is-wrapped'); }
-      navBand.style.fontSize = navFont + 'px';
-
-      var page = toc.parentElement;
-      var tocDocTop = page.getBoundingClientRect().top + (window.pageYOffset || 0) + (parseFloat(getComputedStyle(page).paddingTop) || 0);
-      // The move is meant to be quick, so it is squeezed into NAV_SCROLL px of scrolling. The links end
-      // up in the sidebar's normal slots (not yet stuck to the top) and then simply ride up with the page.
-      navTravel = Math.max(1, Math.min(NAV_SCROLL, tocDocTop - (parseFloat(getComputedStyle(toc).top) || 0)));
-    }
-
-    // How far each link's hover highlight must reach beyond the link's own box (px, on screen) so that,
-    // while the menu is still a bar, the highlight fills the bar's full height and meets its neighbours with
-    // no gap: up/down to the bar's edge (or halfway to the next row when the bar wraps onto two lines),
-    // and sideways halfway across any gap to the neighbouring link (the links normally touch, so this is
-    // 0; the first and last links do not stretch out to the ends of the bar).
-    function navHoverReach(rects) {
-      var b = navBand.getBoundingClientRect();
-      var bandT = b.top + navBand.clientTop, bandB = bandT + navBand.clientHeight;
-      var same = function (a, c) { return Math.abs(a.top - c.top) < 2; };   // same row of the bar
-      return rects.map(function (r, i) {
-        var prev = i > 0 && same(rects[i - 1], r) ? rects[i - 1] : null;
-        var next = i < rects.length - 1 && same(rects[i + 1], r) ? rects[i + 1] : null;
-        var above = rects.filter(function (o) { return o.top < r.top - 2; });
-        var below = rects.filter(function (o) { return o.top > r.top + 2; });
-        var aboveEdge = above.length ? Math.max.apply(null, above.map(function (o) { return o.bottom; })) : null;
-        var belowEdge = below.length ? Math.min.apply(null, below.map(function (o) { return o.top; })) : null;
-        return {
-          l: prev ? Math.max(0, (r.left - prev.right) / 2) : 0,
-          r: next ? Math.max(0, (next.left - r.right) / 2) : 0,
-          t: Math.max(0, aboveEdge !== null ? (r.top - aboveEdge) / 2 : r.top - bandT),
-          b: Math.max(0, belowEdge !== null ? (belowEdge - r.bottom) / 2 : bandB - r.bottom)
-        };
-      });
-    }
-
-    function updateNav(y) {
-      if (!navTravel) { if (toc) toc.classList.remove('is-docked'); return; }
-      var p = Math.min(1, Math.max(0, y / navTravel));
-      var calm = reduceMotion && reduceMotion.matches;
-      var smooth = function (t) { return t * t * (3 - 2 * t); };
-      if (p >= 1) {                               // docked: links sit in their sidebar slots
-        resetNav();
-        navBand.style.opacity = '0';              // the (now empty) bar stays gone
-        toc.classList.add('is-docked');
-        return;
-      }
-      toc.classList.remove('is-docked');
-      var from = navItems.map(function (it) { return it.ghost.getBoundingClientRect(); });   // read everything first,
-      var to = navItems.map(function (it) { return it.li.getBoundingClientRect(); });        // then write
-      var hx = navHoverReach(from);
-      var STAGGER = 0.5, last = Math.max(1, navItems.length - 1);
-      navItems.forEach(function (it, i) {
-        var g = from[i], l = to[i];
-        // The links move one after another, last one first, and all of them arrive when the sidebar
-        // engages. Filling the column from the bottom up means every link drops into a slot above the
-        // ones already placed, so none has to pass through another. The sideways move runs well ahead
-        // of the downward one, so a link leaves the main column while it is still above the intro text.
-        // (These numbers were picked by simulating the overlap between links, and between links and
-        // the intro text, at several window widths.)
-        var q = calm ? 0 : Math.min(1, Math.max(0, (p - STAGGER * (last - i) / last) / (1 - STAGGER)));
-        var ex = smooth(Math.min(1, q * 2.4)), ey = smooth(q);
-        var k = smooth(Math.min(1, Math.max(0, (q - 0.55) / 0.45)));      // 0 = bar look, 1 = sidebar look
-        var s = navFont / 14 + (1 - navFont / 14) * ex;                   // text scale: bar font size -> 14px
-        var st = it.a.style, barPad = 1.3 * navFont;                      // (the bar's item padding, px; matches .nav-band span)
-        // Sizes below are what the eye should see, so they are divided by the scale (it is applied after).
-        st.width = ((g.width + (l.width - g.width) * ex) / s).toFixed(2) + 'px';
-        var bar = NAV_BORDER * k;                                           // no left bar until the chip dissolves
-        // text offset from the link's left edge: bar padding -> sidebar padding + bar, without a nudge when the bar appears
-        st.paddingLeft = ((barPad + (NAV_PAD + NAV_BORDER - barPad) * ex - bar) / s).toFixed(2) + 'px';
-        st.borderLeftWidth = (bar / s).toFixed(2) + 'px';
-        st.borderRadius = (6 * smooth(Math.min(1, q * 3)) / s).toFixed(2) + 'px';
-        // In the bar the link is just light text on the (slightly see-through) bar. As it sets off it picks up
-        // a solid dark chip, so it stays readable over the page; at the end the chip fades out and the
-        // text turns into plain sidebar text. The text colour flips (rather than blends) halfway through
-        // the fade, because a blend passes through a mid grey that is unreadable on the half-faded chip.
-        var lift = smooth(Math.min(1, q * 6));                              // 0 while still in the bar, 1 once under way
-        var chip = 'rgba(' + NAV_BG.join(',') + ',' + (lift * (1 - k)).toFixed(3) + ')';
-        st.background = chip;
-        st.boxShadow = '0 0 0 1px ' + chip;       // 1px bleed hides the hairline a fractionally positioned chip leaves behind
-        st.color = 'rgb(' + (k < 0.5 ? NAV_LIGHT : NAV_INK).join(',') + ')';
-        st.transform = 'translate(' + ((g.left - l.left) * (1 - ex)).toFixed(2) + 'px,' + ((g.top - l.top) * (1 - ey)).toFixed(2) + 'px) scale(' + s.toFixed(4) + ')';
-        // Hover highlight reach (see navHoverReach): full only while the link is still in the bar.
-        ['t', 'r', 'b', 'l'].forEach(function (side) { st.setProperty('--hx-' + side, (hx[i][side] * (1 - ex) / s).toFixed(2) + 'px'); });
-        st.setProperty('--sep', (1 - ex).toFixed(2));       // dividers fade as the link leaves the bar
-      });
-      // The "On this page" heading only fades in once the links have settled, so none sweep across it.
-      if (tocHeading) tocHeading.style.opacity = calm ? '0' : smooth(Math.min(1, Math.max(0, (p - 0.85) / 0.15))).toFixed(3);
-      // The bar itself fades away as its last links leave, instead of lingering as an empty strip.
-      navBand.style.opacity = calm ? '' : (1 - smooth(Math.min(1, Math.max(0, (p - 0.3) / 0.4)))).toFixed(3);
-    }
-
-    function setActive(link) {
-      if (link === activeLink) return;
-      if (activeLink) activeLink.removeAttribute('aria-current');
-      if (activeGroup) activeGroup.classList.remove('is-group-active');
-      activeLink = link;
-      activeGroup = null;
-      if (!link) return;
-      link.setAttribute('aria-current', 'location');
-      // A sub-entry also marks the main entry of its group.
-      var group = link.closest('.toc-group');
-      if (group && group.firstElementChild !== link) {
-        activeGroup = group.firstElementChild;
-        activeGroup.classList.add('is-group-active');
-      }
-      // Keep the highlighted entry visible if the sticky menu itself has to scroll (short windows).
-      if (toc && toc.scrollHeight > toc.clientHeight) {
-        var t = link.getBoundingClientRect().top - toc.getBoundingClientRect().top + toc.scrollTop, b = t + link.offsetHeight;
-        if (t < toc.scrollTop) toc.scrollTop = t - 8;
-        else if (b > toc.scrollTop + toc.clientHeight) toc.scrollTop = b - toc.clientHeight + 8;
-      }
-    }
-
-    // The current section is the last one whose top has passed a line a little below the sticky header.
-    function update() {
-      ticking = false;
-      var y = window.pageYOffset || document.documentElement.scrollTop;
-      if (topBtn) topBtn.classList.toggle('is-visible', y > 500);
-      updateTitle(y);
-      updateNav(y);
-      // Below 900px the menu is a bar that floats (separate from the header, rounded) once the page has scrolled
-      // far enough for it to stick below the header. The page's own top is where the bar rests in the flow, so
-      // the test does not depend on the bar's current look.
-      var narrow = !!(wideMQ && !wideMQ.matches);
-      if (toc) {
-        var floating = narrow && toc.parentElement.getBoundingClientRect().top <= (header ? header.offsetHeight : 48) + 10;
-        toc.classList.toggle('is-floating', floating);
-        if (floating && mainLinks.length) {
-          // the floating bar is as wide as its links, plus the 4px the links sit in from its edge
-          var tr = toc.getBoundingClientRect();
-          var first = mainLinks[0].getBoundingClientRect(), lastR = mainLinks[mainLinks.length - 1].getBoundingClientRect();
-          toc.style.setProperty('--pill-l', Math.max(0, first.left - tr.left - 4).toFixed(1) + 'px');
-          toc.style.setProperty('--pill-r', Math.max(0, tr.right - lastR.right - 4).toFixed(1) + 'px');
-        }
-      }
-      if (clickedLink) { setActive(clickedLink); return; }
-      var line = 96, current = null;
-      // The reading line sits below the floating bar.
-      if (toc && narrow) line = Math.max(line, toc.getBoundingClientRect().bottom + 16);
-      for (var i = 0; i < items.length; i++) {
-        if (items[i].section.getBoundingClientRect().top <= line) current = items[i].link;
-      }
-      // Before the first section (hero) nothing is highlighted; at the very bottom the last one is.
-      if (y + window.innerHeight >= document.documentElement.scrollHeight - 2 && items.length) {
-        current = items[items.length - 1].link;
-      }
-      setActive(current);
-    }
-
-    function onScroll() {
-      if (clickedLink) {
-        clearTimeout(settleTimer);
-        settleTimer = setTimeout(function () { clickedLink = null; }, 150);
-      }
-      if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
-    }
-
-    // Clicking a menu entry highlights it straight away, even when the page is too short
-    // to scroll that section all the way up to the line above (e.g. the last sections).
-    links.forEach(function (a) {
-      a.addEventListener('click', function () {
-        clickedLink = a;
-        clearTimeout(settleTimer);
-        settleTimer = setTimeout(function () { clickedLink = null; }, 150);
-        setActive(a);
-      });
-    });
-
-    if (topBtn) {
-      topBtn.addEventListener('click', function () {
-        window.scrollTo({ top: 0 });   // smooth via CSS unless the reader prefers reduced motion
-        var h1 = document.getElementById('top');
-        if (h1) h1.focus({ preventScroll: true });
-      });
-    }
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', function () { measureTitle(); measureNav(); onScroll(); });
-    measureTitle();
-    measureNav();
-    update();
-  })();
-</script>
 
 <script>
   // "Layers per category" pie chart, plus the layer/category counts quoted elsewhere on the page.
@@ -2245,6 +878,8 @@
       if (!model.cats.length) throw new Error('layerCategories is empty');
       setStats(model);
       render(model);
+      // The page's other figures (category cards, the How it's built stepper) read the same model.
+      document.dispatchEvent(new CustomEvent('about:layer-model', { detail: model }));
     }).catch(function (err) {
       statusEl.textContent = 'The layer chart could not be loaded right now. The table below lists the categories.';
       if (window.console) console.warn('Layer chart unavailable:', err);
@@ -2257,15 +892,15 @@
 <script src="JS/layer-list.js?v=df9d8c5f23"></script>
 <script src="JS/site-state.js?v=7518e7219e"></script>
 <script src="JS/attribute-report.js?v=83a8e5c328"></script>
-<script src="JS/metadata-score.js?v=90b6b96d72"></script>
+<script src="JS/metadata-score.js?v=b109909c01"></script>
 <script>
   // "Metadata score" (Data structure and metadata): scores every layer's description file with
   // JS/metadata-score.js - the same code that puts the "Metadata score" line in the map's Layer
   // information box - and shows the repository score, the score of each layer and the method.
   // Nothing is typed in here: the layer list comes from the layer list file, or from JS/layer-control.js
   // when there is none (read once for the chart above), the descriptions from info/ and the empty
-  // attribute values from JS/attribute-report.js (generated by tools/build-attribute-report.mjs), all
-  // when the page loads.
+  // attribute values from data/attribute-report.json (measured in the admin dashboard; JS/attribute-report.js,
+  // generated by tools/build-attribute-report.mjs, when there is none), all when the page loads.
   (function () {
     var card = document.getElementById('ms-overview');
     if (!card) return;
@@ -2480,23 +1115,32 @@
     if (!MS || !window.aboutLayerCategories) { fail(new Error('metadata-score.js or the layer list is unavailable')); return; }
     renderMethod();
 
-    window.aboutLayerCategories.then(function (raw) {
+    // The scores wait for the attribute report measured in the dashboard (MS.reportReady, at most 3 s; the backup otherwise).
+    Promise.all([window.aboutLayerCategories, MS.reportReady || Promise.resolve(false)]).then(function (both) {
+      var raw = both[0];
       var cats = collectCategories(raw);
       var layers = [];
       cats.forEach(function (c) { c.layers.forEach(function (l) { layers.push(l); }); });
       return Promise.all(layers.map(function (layer) {
         return loadInfoText(layer).then(function (text) {
           layer.result = MS.scoreLayer(layer, text);
+          layer.info = MS.parseInfoText(text);   // upload date and source, for the layer table
         }).catch(function () { layer.result = null; });   // could not be read (not just missing): left out of the averages
       })).then(function () { return { cats: cats, layers: layers }; });
     }).then(function (done) {
       var scored = done.layers.filter(function (l) { return l.result; });
       if (!scored.length) throw new Error('no layer could be scored');
-      renderOverview(MS.summarize(scored.map(function (l) { return l.result; })), done.layers.length - scored.length);
+      var app = MS.summarize(scored.map(function (l) { return l.result; }));
+      renderOverview(app, done.layers.length - scored.length);
       renderCategories(done.cats);
+      // The gauge and the "All layers at a glance" table read the scores and each layer's parsed description.
+      document.dispatchEvent(new CustomEvent('about:layer-scores', { detail: { app: app, cats: done.cats } }));
     }).catch(fail);
   })();
 </script>
 
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="JS/about-data.js?v=f413d0987e"></script>
+<script src="JS/about-page.js?v=b1c327c27f"></script>
 </body>
 </html>

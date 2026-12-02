@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="stylesheet" href="style.css?v=8b961ae700">
+  <link rel="stylesheet" href="style.css?v=4dd99a593a">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="anonymous">
-  <link rel="stylesheet" href="code_3D/viewer3d.css?v=c4619da75e">
+  <link rel="stylesheet" href="code_3D/viewer3d.css?v=5e08e887a1">
   <meta charset="utf-8" />
   <title>Athens GIS Repository 3D Viewer</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -46,10 +46,17 @@
 
 <header>
   <span class="header-title">Athens GIS Repository</span> <span class="header-3d">3D Viewer</span>
-  <a href="./" target="_blank" rel="noopener" id="viewer-switch-btn" class="header-switch-btn" title="Back to the main map"><span class="hsb-full">Main map</span><span class="hsb-short">Map</span></a>
-  <a href="https://www.linkedin.com/company/athens-gis-repo/" id="linkedin-btn" title="LinkedIn Page">
-    <img src="images/linkedin_icon.png" alt="LinkedIn">
-  </a>
+  <!-- The site's other pages (light buttons, as on the About page) and the LinkedIn icon, top right.
+       The current page is never listed. The About href is rewritten off production (script after the footer). -->
+  <div class="header-actions">
+    <nav class="page-nav" aria-label="Site pages">
+      <a href="./" target="_blank" rel="noopener" class="page-btn" title="Open the repository (the main map)"><span class="pb-l">Repository</span><span class="pb-s">Repository</span></a>
+      <a href="https://athensgis.gr/about" target="_blank" rel="noopener" id="header-about-btn" class="page-btn" title="About Athens GIS">About</a>
+    </nav>
+    <a href="https://www.linkedin.com/company/athens-gis-repo/" id="linkedin-btn" title="LinkedIn Page">
+      <img src="images/linkedin_icon.png" alt="LinkedIn">
+    </a>
+  </div>
 </header>
 
 <!-- Zoom in / out (same as the main page) + compass: turns with the map, click to reset north and tilt. -->
@@ -373,9 +380,12 @@
   // Local servers don't map /about to about.html - same fix as index.html. Runs
   // here (after the footer, where the "About" link now lives), not right after
   // the header, so the element already exists when this script runs.
+  // The header's ABOUT button (#header-about-btn) gets the same treatment.
   (function () {
-    var aboutBtn = document.getElementById('about-btn');
-    if (aboutBtn && !isProductionSite) aboutBtn.setAttribute('href', 'about.html');
+    ['about-btn', 'header-about-btn'].forEach(function (id) {
+      var aboutBtn = document.getElementById(id);
+      if (aboutBtn && !isProductionSite) aboutBtn.setAttribute('href', 'about.html');
+    });
   })();
 </script>
 
@@ -412,16 +422,18 @@
       </ul>
       <nav class="welcome-go" aria-label="More from the Athens GIS Repository">
         <a class="welcome-go-link" href="./" target="_blank" rel="noopener">
+          <svg class="welcome-go-art art-layers" viewBox="72 18 80 72" aria-hidden="true" focusable="false"><g class="art-sheet s3"><path d="M112 54l34 16-34 16-34-16z"/></g><g class="art-sheet s2"><path d="M112 54l34 16-34 16-34-16z"/><path class="art-fill" d="M98 70l14-7 14 7-14 7z"/></g><g class="art-sheet s1"><path d="M112 54l34 16-34 16-34-16z"/><path class="art-road" d="M90 70c8-2 14 4 22 1s12-5 22-1"/><circle class="art-dot" cx="112" cy="71" r="2.4"/></g></svg>
           <svg class="welcome-go-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Z"/><path d="M9 4v14"/><path d="M15 6v14"/></svg>
-          <span class="welcome-go-title">Main map</span>
+          <span class="welcome-go-title">Repository</span>
           <svg class="welcome-go-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
-          <span class="welcome-go-desc">Switch layers on, inspect their attributes and download the data.</span>
+          <span class="welcome-go-desc">Switch layers on, explore, download.</span>
         </a>
         <a class="welcome-go-link js-about-link" href="https://athensgis.gr/about" target="_blank" rel="noopener">
+          <svg class="welcome-go-art art-flow" viewBox="50 16 112 66" aria-hidden="true" focusable="false"><path class="art-link l1" d="M83 30 C92 30 92 46 100 46"/><path class="art-link l2" d="M83 70 C92 70 92 54 100 54"/><path class="art-link l3" d="M130 50 H140"/><path class="art-head" d="M97 43l4 3-4 3M97 51l4 3-4 3M137 47l4 3-4 3"/><rect class="art-node n1" x="55" y="22" width="28" height="16" rx="4"/><rect class="art-node n2" x="55" y="62" width="28" height="16" rx="4"/><path class="art-node-lines" d="M60 28h14M60 33h9M60 68h16M60 73h8"/><rect class="art-node n3" x="101" y="40" width="29" height="20" rx="5"/><path class="art-node-lines on3" d="M106 47h19M106 53h12"/><g class="art-node n4"><path d="M150 61c-4-5-6.5-8-6.5-11.5a6.5 6.5 0 0 1 13 0c0 3.5-2.5 6.5-6.5 11.5z"/><circle cx="150" cy="49.5" r="2.2"/></g></svg>
           <svg class="welcome-go-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5h.01"/></svg>
           <span class="welcome-go-title">About</span>
           <svg class="welcome-go-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
-          <span class="welcome-go-desc">What the repository contains, where the data comes from, and how to cite it.</span>
+          <span class="welcome-go-desc">What’s inside, the sources, how to cite.</span>
         </a>
       </nav>
       <div class="welcome-foot">
@@ -458,7 +470,7 @@
 <script src="code_3D/export3d.js?v=7b1ae0f9ba" defer></script>
 <script src="JS/citation.js?v=1ec45db2b0" defer></script>
 <script src="code_3D/note.js?v=fdbe6bd6fc" defer></script>
-<script src="JS/welcome.js?v=62a2bb1608" defer></script>
+<script src="JS/welcome.js?v=ca0fb3c7db" defer></script>
 <script src="JS/cookies.js?v=eeaacfe22f" defer></script>
 <script src="code_3D/cookie-position.js?v=b271ae4997" defer></script>
 <script src="JS/footer-credits.js?v=fba5f1d934" defer></script>

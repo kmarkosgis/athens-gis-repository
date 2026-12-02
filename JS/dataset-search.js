@@ -52,6 +52,9 @@
     function startMetadataLoad() {
       if (metadataPromise) return metadataPromise;
       metadataPromise = loadMetadataForEntries(manifest).then(function () {
+        // The layer rows' source lines and i buttons (JS/layer-control.js) read the same files through this.
+        AthensGIS.layerAbout.loaded = true;
+        document.dispatchEvent(new CustomEvent('athensgis:layer-about-ready'));
         manifest.forEach(enrichWithSearchableValues);
         rebuildFuseIndex();
         // Someone already typing gets the fuller results without typing again.
@@ -61,6 +64,8 @@
     }
     // askAI() sends Athena each layer's description; it waits for them through this.
     ensureMetadata = startMetadataLoad;
+    window.AthensGIS = window.AthensGIS || {};
+    AthensGIS.layerAbout = layerAboutApi(function (id) { return entryByCheckboxId[id] || null; }, function () { return ensureMetadata(); });
     function startMetadataLoadWhenIdle() {
       if (window.requestIdleCallback) window.requestIdleCallback(startMetadataLoad, { timeout: 4000 });
       else setTimeout(startMetadataLoad, 1500);
@@ -360,7 +365,7 @@
     COMMON_LAYERS.forEach(function (info) {
       // Terrain / Shaded Relief the admin dashboard switched off are not drawn, so not searchable.
       if (isInactiveCommonLayer(info.file)) return;
-      entries.push(buildManifestEntry(info, 'Common Layers', null, usedIds));
+      entries.push(buildManifestEntry(info, 'Relief', null, usedIds)); // under the panel's Relief title
     });
 
     return entries;
@@ -387,6 +392,21 @@
         { name: 'subcategory', weight: 0.01 }
       ]
     });
+  }
+
+  // What a layer row in the panel says about its layer (JS/layer-control.js): the lines of its info/*.txt file,
+  // by the layer's name. get(name) gives them, or null for a layer the search does not list; load() starts the
+  // reading of the files (once) and resolves when it is done; loaded is true from then on.
+  function layerAboutApi(entryById, load) {
+    return {
+      loaded: false,
+      get: function (name) {
+        var entry = entryById(String(name).trim().replace(/\s+/g, '_'));
+        if (!entry) return null;
+        return { description: entry.description, source: entry.source, coverage: entry.coverage, uploaded: entry.uploaded, updated: entry.updated };
+      },
+      load: load
+    };
   }
 
   // ── Manifest: description/source/contributors/uploaded from info/*.txt ─────────
@@ -454,6 +474,8 @@
         entry.uploaded = meta.uploaded;
         entry.contributors = meta.contributors;
         entry.source = meta.source;
+        entry.coverage = meta.coverage;
+        entry.updated = meta.updated;
       }).catch(function () {
         console.warn('[dataset-search] No metadata .txt found for "' + entry.name + '" (info/' + txtPath + ').');
       });

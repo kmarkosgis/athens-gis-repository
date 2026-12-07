@@ -1,5 +1,7 @@
 // Attribute names: the names the attribute table of a clicked feature shows for its fields, and how
-// a number in a field is rounded. AthensGIS.attributeName(layerKey, field, value) gives { label, value }.
+// a number in a field is rounded, and which fields a layer leaves out of that table.
+// AthensGIS.attributeName(layerKey, field, value) gives { label, value }, plus hidden: true for a field
+// the layer hides.
 //
 // The list below is the built-in list: what the site showed before the names moved to the admin
 // dashboard. The dashboard's file (data/attribute-names.json) REPLACES it, it is not merged with it, so
@@ -303,30 +305,42 @@ AthensGIS.builtInAttributeNames = {
   function hasKeys(o) { return Object.keys(o).length > 0; }
   function isDecimals(d) { return typeof d === 'number' && isFinite(d) && Math.floor(d) === d && d >= 0 && d <= MAX_DECIMALS; }
 
-  // One entry { label, decimals? } -> a clean copy, or null when it is not usable.
-  function cleanEntry(entry) {
-    if (!isObject(entry) || typeof entry.label !== 'string') return null;
-    var label = entry.label.trim();
-    if (label === '' || label.length > MAX_LABEL) return null;
-    var out = { label: label };
+  // One entry { label, decimals?, hidden? } -> a clean copy, or null when it is not usable. Only a layer's
+  // own entry can hide a field (hiddenAllowed): there hidden must be true, and the label may then be left
+  // out. In the main list hidden is ignored.
+  function cleanEntry(entry, hiddenAllowed) {
+    if (!isObject(entry)) return null;
+    var hidden = false;
+    if (hiddenAllowed && entry.hidden !== undefined) {
+      if (entry.hidden !== true) return null;
+      hidden = true;
+    }
+    var out = {};
+    if (entry.label !== undefined || !hidden) {
+      if (typeof entry.label !== 'string') return null;
+      var label = entry.label.trim();
+      if (label === '' || label.length > MAX_LABEL) return null;
+      out.label = label;
+    }
     if (entry.decimals !== undefined) {
       if (!isDecimals(entry.decimals)) return null;
       out.decimals = entry.decimals;
     }
+    if (hidden) out.hidden = true;
     return out;
   }
 
   // One list of entries (the main list, or one layer's exceptions) -> field name (lower-cased) -> entry.
   // Entries that are not usable are skipped one by one; when two names are the same once lower-cased,
   // the first one wins. A field called __proto__ is never kept.
-  function cleanList(list) {
+  function cleanList(list, hiddenAllowed) {
     var out = {};
     if (!isObject(list)) return out;
     var keys = Object.keys(list);
     for (var i = 0; i < keys.length; i++) {
       var field = keys[i].toLowerCase();
       if (field === '__proto__' || has.call(out, field)) continue;
-      var entry = cleanEntry(list[keys[i]]);
+      var entry = cleanEntry(list[keys[i]], hiddenAllowed);
       if (entry) out[field] = entry;
     }
     return out;
@@ -349,7 +363,7 @@ AthensGIS.builtInAttributeNames = {
         if (keys.length > 0) hadEntries = true;
         for (var i = 0; i < keys.length; i++) {
           if (keys[i] === '__proto__') continue;
-          var entries = cleanList(file.layers[keys[i]]);
+          var entries = cleanList(file.layers[keys[i]], true);
           if (hasKeys(entries)) layers[keys[i]] = entries;
         }
       }
@@ -374,20 +388,27 @@ AthensGIS.builtInAttributeNames = {
   // The shown name and value of one field: the layer's exception first, then the main list, then the
   // field's own name with the value unchanged. Uses the file once it has arrived, else the built-in
   // list. Lookups use own properties only, so a field called "constructor" or "toString" finds nothing.
+  // A field the layer hides also gets hidden: true; a hidden entry without a label takes its name and
+  // rounding from the main list (same rules as the dashboard's resolveName).
   AthensGIS.attributeName = function (layerKey, field, value) {
     var list = loaded || AthensGIS.builtInAttributeNames;
     var key = String(field).toLowerCase();
     var entry = null;
+    var hidden = false;
     if (isObject(list)) {
       // A null layer key must not look up a layer called "null".
       if (layerKey !== null && layerKey !== undefined && isObject(list.layers) && has.call(list.layers, layerKey)) {
         var layer = list.layers[layerKey];
-        if (isObject(layer) && has.call(layer, key)) entry = layer[key];
+        if (isObject(layer) && has.call(layer, key) && isObject(layer[key])) {
+          hidden = layer[key].hidden === true;
+          if (typeof layer[key].label === 'string') entry = layer[key];
+        }
       }
       if (!entry && isObject(list.names) && has.call(list.names, key)) entry = list.names[key];
     }
-    if (!entry) return { label: String(field), value: value };
-    return { label: entry.label, value: round(value, entry.decimals) };
+    var out = entry ? { label: entry.label, value: round(value, entry.decimals) } : { label: String(field), value: value };
+    if (hidden) out.hidden = true;
+    return out;
   };
 
   function attributeNamesUrl() {

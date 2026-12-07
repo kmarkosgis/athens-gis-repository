@@ -832,6 +832,8 @@ function buildPropertyTable(feature, layerKey){
     var shown = (typeof AthensGIS.attributeName === 'function')
       ? AthensGIS.attributeName(layerKey || null, key, feature.properties[key])
       : { label: key, value: feature.properties[key] };
+    // A field the layer hides (set in the dashboard) is left out; an older attribute-names.js never hides.
+    if (shown.hidden) continue;
     // Escaped: values come from the datasets (many OSM-derived, i.e. publicly editable), labels
     // from the dashboard's file, and this table is injected with innerHTML.
     // An empty value (null, missing or blank text) reads as an em dash rather than an empty cell;

@@ -625,14 +625,13 @@ function commonLayersWrap(panel){
 
 // ── About a layer ───────────────────────────────────────────────────────────────────────────────────────
 // What a row says about its layer before it is switched on (layer panel review, 2026-12-02): a muted line
-// under the name with the data's source, and an i button that opens the layer's description and known
-// fields under the row, without loading the layer. Both come from the layer's info/*.txt file, which
+// under the name with the data's source, and an i button that opens the layer's description under the row,
+// without loading the layer (the description only, 2026-12-04: the source is already on the line above). Both come from the layer's info/*.txt file, which
 // JS/dataset-search.js reads for every layer once the page is idle and shares as AthensGIS.layerAbout
 // (get(name), load(), loaded); its 'athensgis:layer-about-ready' event fills the lines of rows drawn
 // before then. The i and the line sit outside the <label>, which names the layer's switch and stays the
 // name alone. Everything from the file is set as text, never as markup.
 var LAYER_ABOUT_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5h.01"/></svg>';
-var LAYER_ABOUT_FIELDS = [['source', 'Source'], ['coverage', 'Coverage'], ['uploaded', 'Uploaded'], ['updated', 'Updated']];
 
 // The layer's lines once the files have been read, else null.
 function layerAboutOf(name){
@@ -650,32 +649,15 @@ function fillLayerSource(line){
 
 function renderLayerAbout(panel, meta){
   panel.textContent = '';
-  var known = LAYER_ABOUT_FIELDS.filter(function(f){ return meta && meta[f[0]]; });
-  if(!meta || (!meta.description && !known.length)){
-    var none = document.createElement('p');
-    none.className = 'layer-about-empty';
-    none.textContent = 'No description for this layer yet.';
-    panel.appendChild(none);
-    return;
+  var text = document.createElement('p');
+  if(meta && meta.description){
+    text.className = 'layer-about-desc';
+    text.textContent = String(meta.description).replace(/<[^>]*>/g, '');
+  } else {
+    text.className = 'layer-about-empty';
+    text.textContent = 'No description for this layer yet.';
   }
-  if(meta.description){
-    var desc = document.createElement('p');
-    desc.className = 'layer-about-desc';
-    desc.textContent = String(meta.description).replace(/<[^>]*>/g, '');
-    panel.appendChild(desc);
-  }
-  if(known.length){
-    var list = document.createElement('dl');
-    known.forEach(function(f){
-      var term = document.createElement('dt');
-      term.textContent = f[1];
-      var value = document.createElement('dd');
-      value.textContent = String(meta[f[0]]);
-      list.appendChild(term);
-      list.appendChild(value);
-    });
-    panel.appendChild(list);
-  }
+  panel.appendChild(text);
 }
 
 // The row's head (its label, then the i), the source line and the closed description panel; the row puts

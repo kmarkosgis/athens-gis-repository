@@ -148,6 +148,59 @@
     return Date.now() >= consent.expiresAt;
   }
 
+  // ── Withdrawing consent ("Cookie settings" in every footer) ──
+  // What Google Analytics / Google Ads and PostHog leave in the browser after Accept: the _ga,
+  // _ga_<id>, _gcl_* and ph_* cookies, _gcl_ls and the ph_* keys in localStorage, the ph_* keys in
+  // sessionStorage, and PostHog's __ph_opt_in_out_* flag (cleared too, so a later Accept works again).
+  // Google's own GCL_AW_P (set on googleadservices.com after a visit from an ad) is out of reach of
+  // the page: only the browser's settings can remove it.
+  var ANALYTICS_NAME = /^(_ga($|_)|_gcl_|_gid$|ph_|__ph_)/;
+
+  // A cookie can only be deleted with the domain it was set for: host-only, the host itself, or a
+  // parent domain with a leading dot (Google sets _ga on the top domain, e.g. .athensgis.gr).
+  function deleteCookie(name) {
+    var gone = "=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+    document.cookie = name + gone;
+    var parts = location.hostname.split(".");
+    for (var i = 0; i < parts.length - 1; i++) {
+      var domain = parts.slice(i).join(".");
+      document.cookie = name + gone + "; domain=" + domain;
+      document.cookie = name + gone + "; domain=." + domain;
+    }
+  }
+
+  function clearStorageKeys(storage) {
+    try {
+      for (var i = storage.length - 1; i >= 0; i--) {
+        var key = storage.key(i);
+        if (key && ANALYTICS_NAME.test(key)) storage.removeItem(key);
+      }
+    } catch (e) { }
+  }
+
+  function clearAnalyticsData() {
+    document.cookie.split(";").forEach(function (pair) {
+      var name = pair.split("=")[0].trim();
+      if (name && ANALYTICS_NAME.test(name)) deleteCookie(name);
+    });
+    try { clearStorageKeys(window.localStorage); } catch (e) { }
+    try { clearStorageKeys(window.sessionStorage); } catch (e) { }
+  }
+
+  // Stops the tools running on this page (Google's documented ga-disable switch, PostHog's
+  // opt-out), then removes what they stored.
+  function stopAnalytics() {
+    window["ga-disable-" + GA_MEASUREMENT_ID] = true;
+    var ph = window.posthog;
+    if (ph && typeof ph.opt_out_capturing === "function") {
+      try {
+        ph.opt_out_capturing();
+        if (typeof ph.reset === "function") ph.reset();
+      } catch (e) { }
+    }
+    clearAnalyticsData();
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     var box = document.getElementById("cookie-consent-box");
     var acceptBtn = document.getElementById("cookie-accept-btn");
@@ -166,6 +219,10 @@
       clearConsent();
       stored = null;
     }
+
+    // Without an accepted choice, nothing from the analytics tools may stay in the browser. This
+    // also catches what PostHog writes back while the page unloads after a Reject (see below).
+    if (!stored || stored.status !== "accepted") clearAnalyticsData();
 
     if (stored && stored.status === "accepted") {
       loadAnalytics();
@@ -195,22 +252,55 @@
 
     acceptBtn.addEventListener("click", function () {
       writeConsent("accepted");
-      loadAnalytics();
       box.hidden = true;
+      // Stopped on this page by a reject in another tab: start again on a fresh load.
+      if (window["ga-disable-" + GA_MEASUREMENT_ID]) {
+        location.reload();
+        return;
+      }
+      loadAnalytics();
     });
 
+    // Reject after an earlier Accept: stop the tools, remove what they stored and reload, so
+    // nothing that had already started keeps running. A first-time Reject just hides the box.
     rejectBtn.addEventListener("click", function () {
+      var before = readStoredConsent();
+      var wasAccepted = analyticsLoaded || (before && before.status === "accepted");
       writeConsent("rejected");
       box.hidden = true;
+      if (wasAccepted) {
+        stopAnalytics();
+        location.reload();
+      }
     });
 
+    // "Cookie settings" (footer of every page) opens the choices again. The welcome dialog is
+    // modal (showModal: everything outside it is inert), so it is closed first.
+    function openCookieChoices() {
+      var welcome = window.AthensGISWelcome;
+      if (welcome && typeof welcome.isOpen === "function" && welcome.isOpen()) welcome.close();
+      box.hidden = false;
+      acceptBtn.focus();
+    }
+    window.athensOpenCookieChoices = openCookieChoices;
+    var settingsLinks = document.querySelectorAll("[data-cookie-settings]");
+    for (var i = 0; i < settingsLinks.length; i++) {
+      settingsLinks[i].addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        openCookieChoices();
+      });
+    }
+
     // The map and the About page share this record. If the choice is made in another tab
-    // (the map opens About in a new tab), follow it here: hide the box and, on accept, start analytics.
+    // (the map opens About in a new tab), follow it here: hide the box and, on accept, start
+    // analytics; on a reject while they run here, stop them and remove what they stored.
     window.addEventListener("storage", function (e) {
       if (e.key !== STORAGE_KEY) return;
       var changed = readStoredConsent();
       if (!changed || shouldReprompt(changed)) return;
       if (changed.status === "accepted") loadAnalytics();
+      else if (analyticsLoaded) stopAnalytics();
       box.hidden = true;
     });
   });

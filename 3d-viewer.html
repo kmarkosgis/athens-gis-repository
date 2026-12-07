@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="stylesheet" href="style.css?v=4dd99a593a">
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="anonymous">
+  <link rel="stylesheet" href="style.css?v=7107568b12">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
   <link rel="stylesheet" href="code_3D/viewer3d.css?v=5e08e887a1">
   <meta charset="utf-8" />
   <title>Athens GIS Repository 3D Viewer</title>
@@ -362,6 +362,7 @@
 <div id="footer">
   © 2026 Athens GIS Repository | Licensed under CC-BY 4.0 |
   <a href="privacy.html" target="_blank" rel="noopener" style="color: inherit;">Cookies &amp; Privacy</a> |
+  <button type="button" class="cookie-settings-link" data-cookie-settings>Cookie settings</button> |
   <a href="https://athensgis.gr/about" id="about-btn" title="About Athens GIS" target="_blank" rel="noopener" style="color: inherit;">About</a>
   <!-- Desktop: positioned individually (style.css, #footer .doi-badge etc.), unchanged.
        Mobile: one shrink-to-fit line between the toolbar and the text above - see
@@ -452,15 +453,15 @@
 <button type="button" id="openWelcome" title="Show the welcome message" aria-label="Show the welcome message" aria-controls="welcomeModal">
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 11v6"/><path d="M12 7h.01"/></svg>
 </button>
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/pmtiles@3.2.0/dist/pmtiles.js" defer></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin="anonymous" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/pmtiles@3.2.0/dist/pmtiles.js" crossorigin="anonymous" integrity="sha384-QfbOCebHNw8pQiPAOd2IFee2v2A5VYZxBk0+JGZ5H+3mfzVIp6zsQNkTsfGJot93" defer></script>
 
 <script src="JS/config.js?v=20260615-1" defer></script>
 <script src="code_3D/config3d.js?v=c8c6c1175e" defer></script>
 <script src="code_3D/loading.js?v=fe2e909c2d" defer></script>
 <script src="code_3D/map3d.js?v=966b74a2a4" defer></script>
 <script src="code_3D/buildings-panel.js?v=e6fc10a2b8" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/earcut@2.2.4/dist/earcut.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/earcut@2.2.4/dist/earcut.min.js" crossorigin="anonymous" integrity="sha384-2H0pAXlHBLfkdkuPuERxxSBlz7fMZ2EqrwxccEG7J9Svyk1SbUDaknB5UCoel/ZX" defer></script>
 <script src="code_3D/shadows.js?v=e7d84af23f" defer></script>
 <script src="code_3D/sun.js?v=1b6945caa1" defer></script>
 <script src="code_3D/measure3d.js?v=eb7e8f789c" defer></script>
@@ -471,7 +472,7 @@
 <script src="JS/citation.js?v=1ec45db2b0" defer></script>
 <script src="code_3D/note.js?v=fdbe6bd6fc" defer></script>
 <script src="JS/welcome.js?v=ca0fb3c7db" defer></script>
-<script src="JS/cookies.js?v=eeaacfe22f" defer></script>
+<script src="JS/cookies.js?v=c245273fea" defer></script>
 <script src="code_3D/cookie-position.js?v=b271ae4997" defer></script>
 <script src="JS/footer-credits.js?v=fba5f1d934" defer></script>
 

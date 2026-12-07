@@ -154,6 +154,14 @@
     #legal-body ul { margin: 0 0 12px 20px; padding: 0; }
     #legal-body li { margin: 0 0 4px; }
     #legal-body code { font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size: 0.92em; }
+    /* The cookie table in info/legal.txt (Cookie Policy, after section 3): scrolls sideways
+       inside its own box on a phone rather than widening the page. */
+    #legal-body .cookie-table-wrap { overflow-x: auto; margin: 0 0 14px; -webkit-overflow-scrolling: touch; }
+    #legal-body table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 13px; line-height: 1.45; }
+    #legal-body caption { text-align: left; font-weight: 600; padding: 0 0 6px; }
+    #legal-body th, #legal-body td { padding: 6px 8px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+    #legal-body th { color: var(--ink-soft); font-weight: 600; white-space: nowrap; }
+    #legal-body td code { overflow-wrap: anywhere; }
 
     /* ── Footer (same as the About page) ────────────────────────────────── */
     .site-footer {
@@ -165,6 +173,12 @@
       letter-spacing: 0.5px;
     }
     .site-footer a { color: inherit; }
+    /* "Cookie settings" reopens the cookie choices (JS/cookies.js); drawn like the link beside it. */
+    .site-footer .cookie-settings-link {
+      appearance: none; margin: 0; padding: 0; border: 0; background: none;
+      color: inherit; font: inherit; letter-spacing: inherit;
+      text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+    }
     .site-footer .peekwell-badge { display: block; margin-top: 10px; line-height: 0; }
 
     /* ── Cookie consent ─────────────────────────────────────────────────────
@@ -299,7 +313,8 @@
 
 <footer class="site-footer">
   &copy; 2026 Athens GIS Repository | Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC-BY 4.0</a> |
-  <a href="privacy.html" aria-current="page">Cookies &amp; Privacy</a>
+  <a href="privacy.html" aria-current="page">Cookies &amp; Privacy</a> |
+  <button type="button" class="cookie-settings-link" data-cookie-settings>Cookie settings</button>
   <a class="peekwell-badge" href="https://app.peekwell.org/a/8OnXqKbIfiS26HnDFCt8msgfQkbnHxAH/" target="_blank" rel="noopener"><img src="https://app.peekwell.org/a/8OnXqKbIfiS26HnDFCt8msgfQkbnHxAH/badge.svg" alt="PeekWell accreditation" height="22"></a>
 </footer>
 
@@ -316,7 +331,7 @@
 
 <!-- Consent + analytics loader, shared with the map (index.html) and the About page: one choice, stored once.
      Analytics (Google Analytics, PostHog) only load after the visitor accepts. -->
-<script src="JS/cookies.js?v=eeaacfe22f" defer></script>
+<script src="JS/cookies.js?v=c245273fea" defer></script>
 
 <!-- config.js: only R2_BASE_URL is used here, to find info/legal.txt (the policy text, read from R2 like the layer descriptions).
      The map's COOKIES - PRIVACY button and the footer links open this page. -->

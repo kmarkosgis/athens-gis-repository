@@ -2375,6 +2375,21 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
       box-sizing: border-box;
     }
 
+    /* "Cookie settings" (JS/cookies.js reopens the cookie choices): a button drawn like the
+       footer's links beside it. */
+    #footer .cookie-settings-link {
+      appearance: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      line-height: inherit;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
     /* The badges and the Leaflet attribution sit on the footer bar, in front of it (they are
        children of #footer). Bottom-left: the Zenodo DOI badge, then the PeekWell badge right
        after it. Bottom-right: #map-attribution, a live copy of the Leaflet attribution
@@ -2629,7 +2644,8 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
     #datasetSearchModeToggle:focus-visible,
     #datasetSearchClear:focus-visible,
     #layer-popup button:focus-visible,
-    #footer a:focus-visible {
+    #footer a:focus-visible,
+    #footer .cookie-settings-link:focus-visible {
       outline: 3px solid var(--steel);
       outline-offset: 2px;
     }
@@ -2703,9 +2719,10 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
     .layer-item label::after {
       content: "";
       flex: 0 0 auto;
-      align-self: center;
+      align-self: flex-start; /* level with the name's first line when it wraps */
       width: 30px;
       height: 18px;
+      margin-top: 0.5px;      /* centres the 18px track on the 19px line */
       margin-left: auto;
       border-radius: 9999px;
       /* Both tracks clear 3:1 against the row behind them (WCAG 1.4.11), so the switch
@@ -2829,18 +2846,22 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
       align-items: flex-start;
       gap: 8px;
       order: 1;
+      line-height: 19px;      /* fixed (not "normal", which varies by font) so the switch and the i can sit on line one */
     }
     /* A row's first line: the label (symbol, name, switch), then the i that opens the layer's
        description (buildLayerAbout in JS/layer-control.js). The source line and the description
        follow it, above the action buttons (order 2). */
+    /* Top-aligned, so when a long name wraps the switch and the i stay level with its first
+       line. The label's 2.5px drop centres its 19px first line on the 24px i, as a one-line
+       row always looked. */
     .layer-item-head {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 2px;
       width: 100%;
       order: 1;
     }
-    .layer-item-head label { flex: 1 1 auto; min-width: 0; }
+    .layer-item-head label { flex: 1 1 auto; min-width: 0; margin-top: 2.5px; }
     .layer-about-btn {
       order: 2; /* after the label, which every row rule gives order 1 */
       flex: 0 0 24px;
@@ -2897,16 +2918,6 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
     .layer-about-panel[hidden] { display: none; }
     .layer-about-panel p { margin: 0; white-space: pre-line; }
     .layer-about-panel .layer-about-empty { color: #4b5563; }
-    .layer-about-panel dl {
-      display: grid;
-      grid-template-columns: auto 1fr;
-      gap: 2px 8px;
-      margin: 6px 0 0 0;
-      font-size: 11px;
-    }
-    .layer-about-panel dl:first-child { margin-top: 0; }
-    .layer-about-panel dt { color: #4b5563; }
-    .layer-about-panel dd { margin: 0; overflow-wrap: anywhere; }
 
     /* "Relief": a soft title over Terrain and Shaded Relief, the two rows above the categories
        (commonLayersWrap in JS/layer-control.js), in the "Recently opened" label's size. */
@@ -3070,12 +3081,17 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
       pointer-events: auto;
     }
 
+    /* Two rows of six: DEFAULT over the first three columns, then three swatches; the other
+       six swatches fill the second row (LAYER_COLOR_SWATCHES in JS/layer-control.js has nine).
+       The panel spans the row, so each column is (row - 18px border and padding - 5 x 6px
+       gaps) / 6: about 39px in a subcategory row (281px). */
     .layer-color-panel {
       order: 3;
+      align-self: stretch;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 6px;
-      width: 94px;
+      width: auto;
       padding: 0 8px;
       margin-top: -6px;
       border: 1px solid rgba(55, 65, 81, 0.2);
@@ -3102,8 +3118,9 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
     }
 
     .layer-color-default {
-      grid-column: 1 / -1;
-      height: 24px;
+      grid-column: span 3;
+      height: 18px; /* the swatches' height, so the first row lines up */
+      line-height: 1;
       border-radius: 7px;
       border: 1px solid rgba(55, 65, 81, 0.35);
       background: white;
@@ -3123,8 +3140,8 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
     }
 
     .layer-color-swatch {
-      width: 22px;
-      height: 22px;
+      width: 100%;   /* the column's width */
+      height: 18px;  /* 18px + the 6px gap keeps the swatches 24px apart (WCAG 2.5.8 spacing) */
       border-radius: 6px;
       border: 1px solid rgba(31, 41, 55, 0.35);
       cursor: pointer;
@@ -4318,7 +4335,8 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
         line-height: 16px;
         padding: 2px 4px;
       }
-      body:not(.viewer-3d) #footer > a {
+      body:not(.viewer-3d) #footer > a,
+      body:not(.viewer-3d) #footer > .cookie-settings-link {
         display: inline-block;
         padding: 0 3px;
         line-height: 24px;

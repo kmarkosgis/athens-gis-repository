@@ -60,6 +60,16 @@ jobs:
           mkdir -p ~/tippecanoe-bin
           cp "$RUNNER_TEMP/tippecanoe/tippecanoe" ~/tippecanoe-bin/
 
+      # ogr2ogr converts a copy of a file that is not in longitude/latitude (Greek Grid, EPSG:2100) to WGS 84
+      # before tippecanoe, which reads only WGS 84. If this install fails, files already in WGS 84 are still
+      # tiled; only a file that needs converting then fails, saying so (tools/tile-one.mjs).
+      - name: Install GDAL
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends gdal-bin
+          ogr2ogr --version
+
       - name: Put tippecanoe on PATH
         run: echo "$HOME/tippecanoe-bin" >> "$GITHUB_PATH"
 

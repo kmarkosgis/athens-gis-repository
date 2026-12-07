@@ -44,6 +44,33 @@ export function layerNameOf(key) {
 /** "Environment/attica_trees.geojson" -> "Environment/attica_trees.pmtiles". */
 export const tilesKeyOf = (key) => String(key).replace(/\.[^./]+$/, '') + '.pmtiles';
 
+// Is a GeoJSON in longitude/latitude? tippecanoe reads every GeoJSON as WGS 84 degrees: a file exported in a
+// projected CRS (Greek Grid, EPSG:2100, in metres) has every feature pushed to the edge of the world, and the
+// build stops with "Can't guess maxzoom (-zg) without at least two distinct feature locations". The first
+// coordinate pair decides; the `crs` member, when it comes before it, only names the CRS for the log.
+// The admin dashboard has the same check before an upload (public/js/lib/geojson-crs.js there); its tests run
+// the same cases on both copies.
+const NUMBER = '(-?\\d+(?:\\.\\d*)?(?:[eE][+-]?\\d+)?)';
+const PAIR_RE = new RegExp(`"coordinates"\\s*:\\s*(?:\\[\\s*)+${NUMBER}\\s*,\\s*${NUMBER}\\s*[,\\]]`);
+const CRS_RE = /"crs"\s*:\s*\{[^{}]*"properties"\s*:\s*\{[^{}]*"name"\s*:\s*"([^"]*)"/;
+
+function crsName(name) {
+  const match = /EPSG:+(?:[\d.]*:)?(\d+)$/i.exec(name);
+  return match ? `EPSG:${match[1]}` : name;
+}
+
+/**
+ * Reads the start of a GeoJSON. Returns null when its first coordinates are longitude and latitude, or when it
+ * cannot tell; else { crs }: the CRS the file names ("EPSG:2100"), or null when it names none before them.
+ */
+export function notLonLat(text) {
+  const pair = PAIR_RE.exec(String(text));
+  if (!pair) return null;
+  if (Math.abs(Number(pair[1])) <= 180 && Math.abs(Number(pair[2])) <= 90) return null;
+  const crs = CRS_RE.exec(String(text).slice(0, pair.index));
+  return { crs: crs ? crsName(crs[1]) : null };
+}
+
 /** True for a source the job may tile: a clean relative path under data/ ending in .geojson or .json. */
 export function isTileSource(key) {
   return typeof key === 'string' && /^[A-Za-z0-9 _.()-]+(\/[A-Za-z0-9 _.()-]+)+\.(geojson|json)$/i.test(key) && !key.split('/').some((part) => part.startsWith('.'));

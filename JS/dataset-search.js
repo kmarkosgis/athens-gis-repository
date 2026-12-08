@@ -382,14 +382,18 @@
       threshold: 0.35,
       ignoreLocation: true,
       minMatchCharLength: 2,
+      // Weighted in the same order searchDatasets() ranks its exact matches: title,
+      // keywords, source, then the info .txt, then attribute values.
       keys: [
-        { name: 'name', weight: 0.5 },
-        { name: 'tags', weight: 0.2 },
-        { name: '_searchValues', weight: 0.18 },
+        { name: 'name', weight: 0.4 },
+        { name: 'keywords', weight: 0.15 },
+        { name: 'tags', weight: 0.1 },
+        { name: 'source', weight: 0.12 },
         { name: 'description', weight: 0.06 },
-        { name: 'source', weight: 0.02 },
+        { name: '_fullText', weight: 0.04 },
+        { name: '_searchValues', weight: 0.08 },
         { name: 'category', weight: 0.03 },
-        { name: 'subcategory', weight: 0.01 }
+        { name: 'subcategory', weight: 0.02 }
       ]
     });
   }
@@ -453,6 +457,10 @@
     return result;
   }
 
+  function txtToPlainText(raw) {
+    return String(raw || '').replace(/<\/?[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
   // Goes through the app's own CDN-aware asset loader (JS/layer-control.js) when
   // available, so metadata resolves the same way on athensgis.gr / R2 as it does
   // for the info box; falls back to a plain relative fetch otherwise.
@@ -476,6 +484,10 @@
         entry.source = meta.source;
         entry.coverage = meta.coverage;
         entry.updated = meta.updated;
+        entry.keywords = meta.keywords;
+        // The whole file as plain text, so search reaches every line of it (coverage,
+        // contributors, license...), not just the description and source parsed above.
+        entry._fullText = txtToPlainText(raw);
       }).catch(function () {
         console.warn('[dataset-search] No metadata .txt found for "' + entry.name + '" (info/' + txtPath + ').');
       });
@@ -657,64 +669,131 @@
   // ── Public API ───────────────────────────────────────────────────────────────
   window.searchDatasets = searchDatasets;
 
-  // Fuse's fuzzy-distance scoring is normalized against how long each field is,
-  // so a short query - down to a single letter, which plainly *does* appear in
-  // most datasets' names - still reads as "too different" from a long name/tag
-  // string and gets excluded by Fuse's own threshold before it ever reaches the
-  // `limit` cap (e.g. "a" was matching almost nothing, not just being trimmed to
-  // one result). This pass finds every entry that literally contains the query
-  // text first - name match ranked above an attribute-value match, ranked above
-  // every other field - so those are never at Fuse's mercy. Fuse then only fills
-  // in whatever isn't a plain substring match at all (typos, reordered words),
-  // appended after every substring hit rather than replacing them.
-  function searchDatasets(query, limit) {
+  // ── Ranked search ────────────────────────────────────────────────────────────
+  // Results come in this order of where the query was found:
+  //   1. title (the layer name)
+  //   2. keywords (the info .txt's Keywords line, plus the tags built from the
+  //      name, category and subcategory)
+  //   3. source (and contributors)
+  //   4. description - the whole info .txt file, every line of it
+  //   5. attribute values (e.g. "bakery" in Food Shops' shop field), with a
+  //      "matched: <value>" hint since the name may not explain the match
+  //   6. Fuse's fuzzy matches (typos, near-misses), after every exact match
+  // Within a tier, the query found as typed ranks above its words found
+  // separately (all of them, in any order). Words also match their simple
+  // English singular/plural ("bakeries" finds "bakery", "pharmacy" finds
+  // "Pharmacies"). A dataset is listed once, under the best tier it reaches.
+  // Short queries (down to one letter) work too: the exact passes don't depend
+  // on Fuse's threshold, which is normalized against each field's length.
+  var SEARCH_TIER = { title: 0, keywords: 1, source: 2, description: 3, values: 4, fuzzy: 5 };
+
+  function lower(text) { return String(text || '').toLowerCase(); }
+
+  // A word plus its simple English singular/plural forms, so the query's word
+  // is found inside either form of the word in the text.
+  function wordForms(word) {
+    var forms = [word];
+    if (/ies$/.test(word)) forms.push(word.slice(0, -3) + 'y');
+    else if (/(s|x|z|ch|sh)es$/.test(word)) forms.push(word.slice(0, -2));
+    else if (/[^s]s$/.test(word)) forms.push(word.slice(0, -1));
+    if (/[^aeiou]y$/.test(word)) forms.push(word.slice(0, -1) + 'ie');
+    return forms.filter(function (f) { return f.length >= 3 || f === word; });
+  }
+
+  function queryWords(q) {
+    return (q.match(/[^\s,.;:!?'"()\/]+/g) || [])
+      .filter(function (w) { return w.length >= 2; })
+      .map(wordForms);
+  }
+
+  function escapeRegExp(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+  // wordStart: found only where a word begins ("eat" is not found in "theaters").
+  // The search box matches anywhere, so a fragment like "bus" finds "TrolleyBus";
+  // Athena's context search (buildAIContext) uses word starts, where a short word
+  // from a sentence matching inside unrelated words would only add noise.
+  function containsText(text, needle, wordStart) {
+    if (!wordStart) return text.indexOf(needle) !== -1;
+    return new RegExp('(^|[^a-z0-9Ͱ-Ͽ])' + escapeRegExp(needle)).test(text);
+  }
+
+  // 0 = the whole query found as typed, 1 = every word found (in any of its
+  // forms) somewhere in the text, -1 = not a match.
+  function matchStrength(text, q, words, wordStart) {
+    if (!text) return -1;
+    if (containsText(text, q, wordStart)) return 0;
+    if (!words.length) return -1;
+    var all = words.every(function (forms) {
+      return forms.some(function (f) { return containsText(text, f, wordStart); });
+    });
+    return all ? 1 : -1;
+  }
+
+  function tierTexts(entry) {
+    var keywords = [].concat(
+      Array.isArray(entry.keywords) ? entry.keywords : [],
+      Array.isArray(entry.tags) ? entry.tags : [],
+      entry.category || [],
+      entry.subcategory || []
+    );
+    return [
+      { tier: SEARCH_TIER.title, text: lower(entry.name) },
+      { tier: SEARCH_TIER.keywords, text: lower(keywords.join('  ')) },
+      { tier: SEARCH_TIER.source, text: lower([entry.source, entry.contributors].filter(Boolean).join('  ')) },
+      { tier: SEARCH_TIER.description, text: lower(entry._fullText || entry.description) }
+    ];
+  }
+
+  function bestMatch(entry, q, words, wordStart) {
+    var tiers = tierTexts(entry);
+    for (var t = 0; t < tiers.length; t++) {
+      var strength = matchStrength(tiers[t].text, q, words, wordStart);
+      if (strength !== -1) return { score: tiers[t].tier * 10 + strength, matches: null };
+    }
+    // Checked one value at a time (not joined into one haystack) so the hit can
+    // carry a "matched: <value>" hint, same as a genuine Fuse match.
+    var values = Array.isArray(entry._searchValues) ? entry._searchValues : [];
+    var best = null;
+    for (var i = 0; i < values.length; i++) {
+      if (typeof values[i] !== 'string') continue;
+      var s = matchStrength(lower(values[i]), q, words, wordStart);
+      if (s !== -1 && (!best || s < best.s)) best = { s: s, value: values[i] };
+      if (best && best.s === 0) break;
+    }
+    if (best) return { score: SEARCH_TIER.values * 10 + best.s, matches: [{ key: '_searchValues', value: best.value }] };
+    return null;
+  }
+
+  // options.wordStart: see containsText().
+  function searchDatasets(query, limit, options) {
     if (!query) return [];
+    var wordStart = !!(options && options.wordStart);
     var max = limit || 10;
-    var q = query.toLowerCase();
+    var q = lower(query).trim();
+    if (!q) return [];
+    var words = queryWords(q);
     var seen = {};
     var results = [];
 
-    manifest.forEach(function (entry) {
-      var nameIdx = (entry.name || '').toLowerCase().indexOf(q);
-      if (nameIdx !== -1) {
-        seen[entry.id] = true;
-        results.push({ item: entry, score: nameIdx / 1000, matches: null });
-        return;
-      }
-
-      // Checked individually (not just joined into one haystack) so a hit here
-      // can still carry a "matched: <value>" hint, same as a genuine Fuse match.
-      if (Array.isArray(entry._searchValues)) {
-        for (var i = 0; i < entry._searchValues.length; i++) {
-          var v = entry._searchValues[i];
-          if (typeof v === 'string' && v.toLowerCase().indexOf(q) !== -1) {
-            seen[entry.id] = true;
-            results.push({ item: entry, score: 1, matches: [{ key: '_searchValues', value: v }] });
-            return;
-          }
-        }
-      }
-
-      var otherHay = [entry.category, entry.subcategory, entry.description, entry.source]
-        .concat(Array.isArray(entry.tags) ? entry.tags : [])
-        .filter(function (val) { return typeof val === 'string' && val; })
-        .join('  ')
-        .toLowerCase();
-      if (otherHay.indexOf(q) !== -1) {
-        seen[entry.id] = true;
-        results.push({ item: entry, score: 1.5, matches: null });
-      }
+    manifest.forEach(function (entry, order) {
+      var m = bestMatch(entry, q, words, wordStart);
+      if (!m) return;
+      seen[entry.id] = true;
+      results.push({ item: entry, score: m.score, matches: m.matches, order: order });
     });
 
+    // Fuse only fills in what no exact pass found (typos, near-misses), always
+    // after every exact match.
     if (fuse) {
-      fuse.search(query, { limit: max }).forEach(function (m) {
-        if (seen[m.item.id]) return;
-        seen[m.item.id] = true;
-        results.push({ item: m.item, score: 2 + (m.score || 0), matches: m.matches });
+      fuse.search(query, { limit: max }).forEach(function (fm, i) {
+        if (seen[fm.item.id]) return;
+        seen[fm.item.id] = true;
+        results.push({ item: fm.item, score: SEARCH_TIER.fuzzy * 10 + (fm.score || 0), matches: fm.matches, order: i });
       });
     }
 
-    results.sort(function (a, b) { return a.score - b.score; });
+    // A tie keeps the layer panel's order (or, for fuzzy matches, Fuse's own ranking).
+    results.sort(function (a, b) { return (a.score - b.score) || (a.order - b.order); });
     return results.slice(0, max);
   }
 
@@ -1220,7 +1299,11 @@
   var AI_QUERY_FILLER_WORDS = ['find', 'show', 'me', 'open', 'load', 'display', 'get', 'search',
     'chart', 'graph', 'tell', 'about', 'give', 'the', 'a', 'an', 'is', 'are', 'what', 'which',
     'please', 'can', 'you', 'i', 'want', 'to', 'see', 'for', 'of', 'in', 'on', 'from', 'with',
-    'by', 'near', 'and', 'that', 'this', 'layers', 'layer', 'dataset', 'datasets'];
+    'by', 'near', 'and', 'that', 'this', 'layers', 'layer', 'dataset', 'datasets',
+    // Question words and the region every dataset covers: as single words they match
+    // most layers' descriptions ("...in the region of Attica") and crowd out real hits.
+    'where', 'how', 'many', 'much', 'there', 'have', 'has', 'did', 'does', 'happen',
+    'make', 'all', 'any', 'data', 'attica', 'region', 'greece'];
 
   // Resolves AthensGIS.activeLayerOrder (names of currently checked layers,
   // maintained by layer-control.js) to their manifest entries.
@@ -1244,13 +1327,29 @@
       });
     }
 
-    addAll(searchDatasets(query, 15));
+    var phraseMatches = searchDatasets(query, 15, { wordStart: true });
+    addAll(phraseMatches);
 
+    // Each word on its own, pooled and put in search-rank order (title, keywords,
+    // source, description, values, fuzzy) rather than word by word - so a word found
+    // in a dataset's title outranks a common word ("attica") found only in many
+    // descriptions, and the 20-entry cap below cuts the weak matches, not the strong.
     var words = query.toLowerCase().match(/[a-z0-9]+/g) || [];
     var meaningful = words.filter(function (w) {
       return w.length >= 3 && AI_QUERY_FILLER_WORDS.indexOf(w) === -1;
     });
-    meaningful.forEach(function (word) { addAll(searchDatasets(word, 8)); });
+    var wordMatches = [];
+    meaningful.forEach(function (word) { wordMatches = wordMatches.concat(searchDatasets(word, 8, { wordStart: true })); });
+    wordMatches.sort(function (a, b) { return a.score - b.score; });
+    addAll(wordMatches);
+    // Only a match in a title, keywords, source or attribute value counts as the search
+    // having understood the question. A word found only somewhere in a description
+    // ("out" in "...outlines...") or a fuzzy guess is too weak to go on alone.
+    var strongMatchCount = phraseMatches.concat(wordMatches).filter(function (m) {
+      var tier = Math.floor(m.score / 10);
+      return tier === SEARCH_TIER.title || tier === SEARCH_TIER.keywords ||
+        tier === SEARCH_TIER.source || tier === SEARCH_TIER.values;
+    }).length;
 
     // Always include currently-open layers regardless of fuzzy match strength, so a
     // request like "close all layers" (which has no dataset-specific keywords at all)
@@ -1259,8 +1358,32 @@
       if (!seen[entry.id]) { seen[entry.id] = true; combined.push(entry); }
     });
 
-    return combined.slice(0, 20).map(trimForContext);
+    var context = combined.slice(0, 20).map(trimForContext);
+
+    // Every layer's metadata is in English, so a question in Greek matches nothing
+    // above, and an English one in other words than the metadata's ("where can I eat?")
+    // may have no strong match. Then Athena also gets every other dataset in short form
+    // (name, source, keywords, fields - no description or values, ~28KB for ~100
+    // datasets) and matches them by meaning itself, in any language. Kept to these
+    // cases because it roughly doubles the message's cost in Workers AI neurons.
+    // Otherwise every other dataset still goes along by name only (~8KB): a question
+    // worded unlike the metadata ("how many people live in each municipality?" vs the
+    // census's "population ... by municipal district") can then still be answered from
+    // the name, which the text search had no way to connect.
+    var fullCatalogue = GREEK_RE.test(query) || strongMatchCount === 0;
+    // Only what is actually in context counts as sent: a match cut by the 20-entry cap
+    // above still goes along in short form.
+    var sent = {};
+    context.forEach(function (c) { sent[c.id] = true; });
+    manifest.forEach(function (entry) {
+      if (sent[entry.id]) return;
+      sent[entry.id] = true;
+      context.push(fullCatalogue ? compactForContext(entry) : { id: entry.id, name: entry.name, category: entry.category });
+    });
+    return context;
   }
+
+  var GREEK_RE = /[Ͱ-Ͽἀ-῿]/;
 
   // ── AI chat fallback ─────────────────────────────────────────────────────────
   // Triggered on Enter when the user hasn't explicitly arrow-selected a fuzzy
@@ -1325,9 +1448,26 @@
       fields: entry.fields,
       attributeValues: entry.attributeValues,
       featureCount: entry.featureCount,
+      keywords: entry.keywords,
       tags: entry.tags,
       colorable: entry.colorable,
       filterField: entry.filterField
+    };
+  }
+
+  // The short form buildAIContext() sends for datasets the search didn't match:
+  // enough for Athena to recognise one by meaning and to propose loading or
+  // charting it, at a fraction of the full entry's prompt size.
+  function compactForContext(entry) {
+    return {
+      id: entry.id,
+      name: entry.name,
+      source: entry.source,
+      category: entry.category,
+      subcategory: entry.subcategory,
+      type: entry.type,
+      keywords: entry.keywords,
+      fields: entry.fields
     };
   }
 

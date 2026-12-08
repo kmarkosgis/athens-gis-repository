@@ -1210,6 +1210,53 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
     .dataset-ai-confirm-btn.no:hover {
       background: rgba(55, 65, 81, 0.08);
     }
+    .dataset-ai-confirm-btn:disabled,
+    .dataset-ai-confirm-btn:disabled:hover {
+      background: white;
+      color: rgba(31, 41, 55, 0.35);
+      border-color: rgba(55, 65, 81, 0.2);
+      cursor: default;
+    }
+
+    /* Athena's choice list (renderAIChoices in JS/dataset-search.js): one
+       checkbox row per proposed or offered action. */
+    .dataset-ai-choices {
+      border: 0;
+      margin: 0 0 8px 0;
+      padding: 0;
+      min-width: 0;
+    }
+    .dataset-ai-choices legend {
+      padding: 0;
+    }
+    .dataset-ai-choice {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      column-gap: 8px;
+      align-items: baseline;
+      padding: 5px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .dataset-ai-choice:hover {
+      background: var(--hover-wash);
+    }
+    .dataset-ai-choice input {
+      margin: 0;
+      accent-color: #374151;
+      cursor: pointer;
+      align-self: center;
+    }
+    .dataset-ai-choice-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #1F2937;
+    }
+    .dataset-ai-choice-meta {
+      grid-column: 2;
+      font-size: 10.5px;
+      color: rgba(31, 41, 55, 0.6);
+    }
 
     /* Measure tool vertex markers - rounds leaflet-draw's default square
        vertex icon (see JS/measure.js: beginMeasureDrawing's icon/touchIcon

@@ -1483,38 +1483,172 @@
     input.value = '';
     autoGrowInput();
 
-    chatHistory.push({ role: 'user', content: query });
-    chatHistory.push({ role: 'assistant', content: (result && result.reply) || '' });
-    if (chatHistory.length > 12) chatHistory = chatHistory.slice(-12);
-
     var actions = (result && Array.isArray(result.actions)) ? result.actions : [];
+    // `choices`: alternatives Athena offers when several datasets could answer the
+    // question. Shown unticked for the user to pick from, unlike `actions`
+    // (proposals the user asked for, shown ticked).
+    var choices = (result && Array.isArray(result.choices)) ? result.choices : [];
     var replyText = (result && result.reply) || "Sorry, I couldn't process that.";
 
-    if (!actions.length) {
-      renderAIMessage(replyText, true);
-      return;
-    }
-
-    // Resolve datasetIds to manifest entries up front; only ask to open the ones
-    // that actually exist. export_map is the one action type with no datasetId at
-    // all (it acts on the whole current map view) - let it through with entry=null
+    // Resolve datasetIds to manifest entries up front; only offer the ones that
+    // actually exist. export_map is the one action type with no datasetId at all
+    // (it acts on the whole current map view) - let it through with entry=null
     // rather than dropping it for failing to match anything.
-    var resolved = [];
-    actions.forEach(function (action) {
-      if (action.type === 'export_map' || action.type === 'zoom_map') { resolved.push({ action: action, entry: null }); return; }
-      var entry = null;
+    function resolveAction(action, isChoice) {
+      if (!action || typeof action !== 'object') return null;
+      if (!isChoice && (action.type === 'export_map' || action.type === 'zoom_map')) return { action: action, entry: null, checked: true };
       for (var j = 0; j < manifest.length; j++) {
-        if (manifest[j].id === action.datasetId) { entry = manifest[j]; break; }
+        if (manifest[j].id === action.datasetId) return { action: action, entry: manifest[j], checked: !isChoice };
       }
-      if (entry) resolved.push({ action: action, entry: entry });
-    });
+      return null;
+    }
+    var resolved = [];
+    actions.forEach(function (a) { var r = resolveAction(a, false); if (r) resolved.push(r); });
+    choices.forEach(function (a) { var r = resolveAction(a, true); if (r) resolved.push(r); });
+    // A single offered choice is just an ordinary proposal.
+    if (resolved.length === 1) resolved[0].checked = true;
+
+    // Keep the offered options in the conversation history, so a follow-up such as
+    // "the second one" or "both" makes sense to Athena on the next turn.
+    var offered = resolved.filter(function (r) { return !r.checked && r.entry; });
+    var historyReply = (result && result.reply) || '';
+    if (offered.length) {
+      historyReply += ' Options offered: ' + offered.map(function (r) { return r.entry.name; }).join('; ') + '.';
+    }
+    chatHistory.push({ role: 'user', content: query });
+    chatHistory.push({ role: 'assistant', content: historyReply });
+    if (chatHistory.length > 12) chatHistory = chatHistory.slice(-12);
 
     if (!resolved.length) {
       renderAIMessage(replyText, true);
       return;
     }
 
-    renderAIConfirm(replyText, resolved);
+    if (resolved.length > 1) renderAIChoices(replyText, resolved);
+    else renderAIConfirm(replyText, resolved);
+  }
+
+  // One line describing a single resolved action, for the choice list.
+  function describeAction(r) {
+    var a = r.action, name = r.entry ? r.entry.name : '';
+    switch (a.type) {
+      case 'load_dataset': return 'Open ' + name;
+      case 'close_dataset': return 'Close ' + name;
+      case 'download_dataset': return 'Download ' + name;
+      case 'set_opacity': return 'Set ' + name + ' opacity to ' + a.value + '%';
+      case 'set_color': return 'Set ' + name + ' color to ' + a.value;
+      case 'filter_dataset': return a.value ? ('Filter ' + name + ' to "' + a.value + '"') : ('Clear the filter on ' + name);
+      case 'reorder_layer': return 'Move ' + name + ' ' + (a.value === 'backward' ? 'backward' : 'forward');
+      case 'export_map': return 'Export the map as ' + (a.value === 'a4-portrait' ? 'Portrait (4:5)' : 'Landscape (5:4)');
+      case 'zoom_map':
+        if (a.value === 'in') return 'Zoom in';
+        if (a.value === 'out') return 'Zoom out';
+        return 'Zoom the map to a scale of 1:' + formatScaleValue(a.value);
+      default: return name;
+    }
+  }
+
+  // Shows the AI's reply plus a checklist when it proposes or offers two or more
+  // things: requested actions start ticked, offered alternatives start unticked.
+  // Nothing runs until the user presses the confirm button, and then only the
+  // ticked rows run.
+  function renderAIChoices(text, resolved) {
+    pendingActions = resolved;
+    var history = resetResultsBox();
+    renderHistoryPreview(history, true);
+    if (history.children.length) history.classList.add('has-history');
+    scrollResultsToBottom(history);
+
+    var live = createLiveScroll();
+    var card = document.createElement('div');
+    card.className = 'dataset-ai-card';
+
+    var msgEl = document.createElement('div');
+    msgEl.className = 'dataset-ai-message';
+    msgEl.textContent = text;
+    card.appendChild(msgEl);
+
+    var confirmEl = document.createElement('div');
+    confirmEl.className = 'dataset-ai-confirm';
+
+    var hasOffered = resolved.some(function (r) { return !r.checked; });
+    var fieldset = document.createElement('fieldset');
+    fieldset.className = 'dataset-ai-choices';
+    var legend = document.createElement('legend');
+    legend.className = 'dataset-ai-confirm-text';
+    legend.textContent = hasOffered ? 'Tick the ones you want:' : 'Untick anything you don\'t want:';
+    fieldset.appendChild(legend);
+
+    var types = resolved.map(function (r) { return r.action.type; });
+    var allSame = types.every(function (t) { return t === types[0]; });
+    var confirmLabel = allSame && types[0] === 'load_dataset' ? 'Open selected'
+      : allSame && types[0] === 'download_dataset' ? 'Download selected'
+      : allSame && types[0] === 'close_dataset' ? 'Close selected'
+      : 'Apply selected';
+
+    var yesBtn = document.createElement('button');
+    var boxes = [];
+    function syncButton() {
+      var n = boxes.filter(function (b) { return b.checked; }).length;
+      yesBtn.disabled = n === 0;
+      yesBtn.textContent = confirmLabel + (n ? ' (' + n + ')' : '');
+    }
+
+    resolved.forEach(function (r) {
+      var row = document.createElement('label');
+      row.className = 'dataset-ai-choice';
+      var box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = !!r.checked;
+      box.addEventListener('change', syncButton);
+      boxes.push(box);
+      var nameEl = document.createElement('span');
+      nameEl.className = 'dataset-ai-choice-name';
+      nameEl.textContent = describeAction(r);
+      row.appendChild(box);
+      row.appendChild(nameEl);
+      if (r.entry && (r.entry.source || r.entry.category)) {
+        var meta = document.createElement('span');
+        meta.className = 'dataset-ai-choice-meta';
+        meta.textContent = [r.entry.category, r.entry.source].filter(Boolean).join(' · ');
+        row.appendChild(meta);
+      }
+      fieldset.appendChild(row);
+    });
+    confirmEl.appendChild(fieldset);
+
+    var btnRow = document.createElement('div');
+    btnRow.className = 'dataset-ai-confirm-actions';
+
+    yesBtn.type = 'button';
+    yesBtn.className = 'dataset-ai-confirm-btn yes';
+    syncButton();
+    yesBtn.addEventListener('click', function () {
+      var toRun = pendingActions.filter(function (r, i) { return boxes[i] && boxes[i].checked; });
+      if (!toRun.length) return;
+      pendingActions = [];
+      renderAIMessage(text, true);
+      runPendingActions(toRun);
+    });
+
+    var noBtn = document.createElement('button');
+    noBtn.type = 'button';
+    noBtn.className = 'dataset-ai-confirm-btn no';
+    noBtn.textContent = 'Cancel';
+    noBtn.addEventListener('click', function () {
+      pendingActions = [];
+      renderAIMessage(text, true);
+    });
+
+    btnRow.appendChild(yesBtn);
+    btnRow.appendChild(noBtn);
+    confirmEl.appendChild(btnRow);
+    card.appendChild(confirmEl);
+    live.appendChild(card);
+    resultsEl.classList.add('open');
+
+    announce(text + ' ' + legend.textContent + ' ' + resolved.map(describeAction).join(', ') +
+      '. The checkboxes and the ' + confirmLabel + ' and Cancel buttons are after the text field.');
   }
 
   // Runs the resolved actions the user confirmed with "Yes".

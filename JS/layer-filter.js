@@ -21,7 +21,7 @@
       displayFields: ["line_id", "descr"],
       separator:     " – "
     },
-    "Wildfires Attica 2015-2025": {
+    "Wildfires Attica 2015-2026": {
       filterField:   "Year",
       displayFields: ["Year"],
       separator:     " – "

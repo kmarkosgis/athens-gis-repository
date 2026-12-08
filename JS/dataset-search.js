@@ -1359,11 +1359,18 @@
     });
 
     var context = combined.slice(0, 20).map(trimForContext);
+    // Open layers always go in full, even past the cap: the Worker checks colorable /
+    // filterField on them before passing on set_color / filter_dataset.
+    var inContext = {};
+    context.forEach(function (c) { inContext[c.id] = true; });
+    getActiveLayerEntries().forEach(function (entry) {
+      if (!inContext[entry.id]) { inContext[entry.id] = true; context.push(trimForContext(entry)); }
+    });
 
     // Every layer's metadata is in English, so a question in Greek matches nothing
     // above, and an English one in other words than the metadata's ("where can I eat?")
     // may have no strong match. Then Athena also gets every other dataset in short form
-    // (name, source, keywords, fields - no description or values, ~28KB for ~100
+    // (name, source, keywords - no description or values, ~25KB for ~100
     // datasets) and matches them by meaning itself, in any language. Kept to these
     // cases because it roughly doubles the message's cost in Workers AI neurons.
     // Otherwise every other dataset still goes along by name only (~8KB): a question
@@ -1457,7 +1464,7 @@
 
   // The short form buildAIContext() sends for datasets the search didn't match:
   // enough for Athena to recognise one by meaning and to propose loading or
-  // charting it, at a fraction of the full entry's prompt size.
+  // downloading it, at a fraction of the full entry's prompt size.
   function compactForContext(entry) {
     return {
       id: entry.id,
@@ -1466,8 +1473,7 @@
       category: entry.category,
       subcategory: entry.subcategory,
       type: entry.type,
-      keywords: entry.keywords,
-      fields: entry.fields
+      keywords: entry.keywords
     };
   }
 

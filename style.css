@@ -2809,18 +2809,22 @@ body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: "Ave
       font-weight: 400;
       letter-spacing: 0.3px;
     }
+    /* One row for all 5: each chip gets an equal share of the width but never more than
+       its own name needs, so short names show whole and the space they leave goes to the
+       long ones, which end in an ellipsis (full name in the tooltip). */
     .recent-layers-list {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 4px;
       margin: 0;
       padding: 0;
       list-style: none;
     }
-    .recent-layers-list li { max-width: 100%; min-width: 0; }
+    .recent-layers-list li { flex: 1 1 0; min-width: 0; max-width: max-content; }
     .recent-layer {
       display: block;
       min-height: 24px; /* target size, as .layer-panel-btn */
+      width: 100%;
       max-width: 100%;
       overflow: hidden;
       padding: 2px 7px;

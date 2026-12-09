@@ -1385,12 +1385,85 @@
     manifest.forEach(function (entry) {
       if (sent[entry.id]) return;
       sent[entry.id] = true;
-      context.push(fullCatalogue ? compactForContext(entry) : { id: entry.id, name: entry.name, category: entry.category });
+      context.push(fullCatalogue ? compactForContext(entry) : { id: entry.id, name: entry.name, category: entry.category, subcategory: entry.subcategory });
     });
     return context;
   }
 
   var GREEK_RE = /[Ͱ-Ͽἀ-῿]/;
+
+  // ── Answering without the AI ─────────────────────────────────────────────────
+  // Words that only say "show it to me" (or "download it"). Anything else in the
+  // question - "close", "near", "how many", "red", a second dataset - must be part of
+  // one dataset's name, or the question goes to Athena as before.
+  var LOCAL_FILLER_WORDS = ['show', 'me', 'us', 'open', 'load', 'display', 'see', 'view', 'find',
+    'where', 'the', 'a', 'an', 'please', 'can', 'could', 'would', 'you', 'i', 'we',
+    'want', 'to', 'like', 'let', 'put', 'add', 'turn', 'on', 'map', 'layer', 'dataset', 'data',
+    'download', 'get', 'all', 'give', 'for', 'and', 'of', 'in', 'athens', 'attica', 'greece'];
+  // Name words a question may leave out: place names every dataset shares and the
+  // joining words. Acronyms (OASA, KAEK), numbers/years and words in brackets are
+  // optional too - see nameWords().
+  var LOCAL_OPTIONAL_WORDS = ['and', 'of', 'the', 'in', 'athens', 'attica', 'greece'];
+
+  // A word's simple singular, so "pharmacies" meets "Pharmacy" and "stops" meets "Stops".
+  function singular(w) {
+    if (/ies$/.test(w)) return w.slice(0, -3) + 'y';
+    if (/(x|z|ch|sh)es$/.test(w)) return w.slice(0, -2);
+    if (/[^su]s$/.test(w)) return w.slice(0, -1);
+    return w;
+  }
+
+  // { all: every word of the name, required: the words a question must contain }.
+  function nameWords(name) {
+    var all = {}, required = {};
+    var outside = String(name || '').replace(/\([^)]*\)/g, ' ');
+    (String(name || '').match(/[A-Za-z0-9]+/g) || []).forEach(function (w) { all[singular(w.toLowerCase())] = true; });
+    (outside.match(/[A-Za-z0-9]+/g) || []).forEach(function (w) {
+      var lw = w.toLowerCase();
+      if (/^[A-Z]{2,}$/.test(w) || /^\d/.test(w) || LOCAL_OPTIONAL_WORDS.indexOf(lw) !== -1) return;
+      required[singular(lw)] = true;
+    });
+    return { all: all, required: Object.keys(required) };
+  }
+
+  // The answer for a question that names exactly one dataset and nothing else, in the
+  // Worker's response shape; null sends the question to Athena. Only English (every
+  // dataset name is English), only a dataset that isn't already open (Athena answers
+  // "it's already open"), and only when no other dataset's name also contains every
+  // word asked ("trees" fits both Trees (Points) and Street Trees, so Athena asks).
+  function localAnswer(query) {
+    if (GREEK_RE.test(query)) return null;
+    // Athena just asked something ("Which one should I download?"): a bare name is
+    // the answer to that, which only Athena can follow.
+    var last = chatHistory.length ? chatHistory[chatHistory.length - 1] : null;
+    if (last && last.role === 'assistant' && /[?;]\s*$/.test(last.content || '')) return null;
+    var words = lower(query).match(/[a-z0-9]+/g) || [];
+    if (!words.length || words.length > 10) return null;
+    var download = words.indexOf('download') !== -1;
+    // "is"/"are" are filler only in "where is/are ...": "is Pharmacies open?" is a
+    // question about the map, not a request to open it.
+    var whereQuestion = words.indexOf('where') !== -1;
+    var content = words.filter(function (w) {
+      if (w === 'is' || w === 'are') return !whereQuestion;
+      return LOCAL_FILLER_WORDS.indexOf(w) === -1;
+    }).map(singular);
+    if (!content.length) return null;
+
+    var containing = manifest.filter(function (entry) {
+      var nw = nameWords(entry.name);
+      return content.every(function (w) { return nw.all[w]; });
+    });
+    if (containing.length !== 1) return null;
+    var entry = containing[0];
+    var required = nameWords(entry.name).required;
+    if (!required.length || !required.every(function (w) { return content.indexOf(w) !== -1; })) return null;
+    if (!download && getActiveLayerEntries().indexOf(entry) !== -1) return null;
+
+    return {
+      reply: download ? 'Here is the ' + entry.name + ' dataset, ready to download.' : 'Here is the ' + entry.name + ' dataset.',
+      actions: [{ type: download ? 'download_dataset' : 'load_dataset', datasetId: entry.id, value: null }]
+    };
+  }
 
   // ── AI chat fallback ─────────────────────────────────────────────────────────
   // Triggered on Enter when the user hasn't explicitly arrow-selected a fuzzy
@@ -1398,6 +1471,14 @@
   // reach the Worker backend, which decides what to load.
   function askAI(query) {
     if (!query || aiInFlight) return;
+
+    // A question that is just one dataset's name needs no AI call (each costs part of
+    // the daily Workers AI allowance) - answer it here, the same way Athena would.
+    var local = localAnswer(query);
+    if (local) {
+      handleAIResponse(query, local);
+      return;
+    }
 
     var workerUrl = window.CONFIG && window.CONFIG.CHAT_WORKER_URL;
     if (!workerUrl) {
